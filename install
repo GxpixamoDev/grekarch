@@ -1,0 +1,42 @@
+#!/bin/sh
+# Grekarch Hyprland dotfiles. Run as your desktop user.
+set -eu
+
+install_grekarch() {
+    if [ "$#" -eq 0 ]; then set -- --apply; fi
+    if [ "$#" -ne 1 ]; then
+        printf '%s\n' 'Usage: sh install [--apply|--dry-run|--check|--restore]' >&2
+        return 2
+    fi
+    case "$1" in
+        --apply|--dry-run|--check|--restore) ;;
+        *) printf 'Unknown option: %s\n' "$1" >&2; return 2 ;;
+    esac
+    if [ "$(uname -s)" != Linux ] || ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+        printf '%s\n' 'Grekarch requires Linux and Python 3.11 or newer.' >&2
+        return 1
+    fi
+    if [ "$(id -u)" = 0 ]; then
+        printf '%s\n' 'Run this command as your desktop user.' >&2
+        return 1
+    fi
+
+    archive_url='https://github.com/GxpixamoDev/grekarch/releases/download/v1.0.0/grekarch.tar.gz'
+    archive_sha256='9d26efd6bd88bd44b21da1e68400e4301c96ffe60372df8489e75e55ceb592e8'
+    umask 077
+    work=$(mktemp -d)
+    trap 'rm -rf -- "$work"' EXIT
+    trap 'exit 1' HUP INT TERM
+    printf '%s\n' 'Downloading Grekarch v1.0.0…' >&2
+    curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+        --retry 2 --connect-timeout 15 --output "$work/dotfiles.tar.gz" "$archive_url"
+    if ! (cd "$work" && printf '%s  dotfiles.tar.gz\n' "$archive_sha256" | sha256sum --check --status); then
+        printf '%s\n' 'Release checksum mismatch. Installation stopped.' >&2
+        return 1
+    fi
+    tar -xzf "$work/dotfiles.tar.gz" -C "$work" --no-same-owner
+    "$work/grekarch/install.sh" "$1"
+}
+
+# Keep the invocation last so an interrupted download cannot run a partial installer.
+install_grekarch "$@"
