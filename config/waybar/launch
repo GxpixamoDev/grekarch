@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Select Waybar modules for this machine when the bar starts."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+
+
+def layout(template, sys_class, island, icons=True, compact=False):
+    bar = json.loads(template.read_text())
+    modules = bar["modules-right"]
+    battery = False
+    for entry in (sys_class / "power_supply").glob("*/type"):
+        try:
+            if entry.read_text().strip() == "Battery":
+                scope = entry.parent / "scope"
+                if not scope.exists() or scope.read_text().strip() != "Device":
+                    battery = True
+                    break
+        except OSError:
+            continue
+    if not battery:
+        modules.remove("battery")
+    # The BlueZ module hides itself when there is no controller and can reappear on hotplug.
+    if not island:
+        bar["modules-center"] = ["clock"]
+    if not icons:
+        bar["custom/apps"]["format"] = "Desktop"
+        bar["custom/settings"]["format"] = "···"
+        bar["custom/wallpaper"]["format"] = "Wall"
+        bar["cpu"]["format"] = "CPU"
+        bar["network"].update({"format-wifi": "Wi-Fi", "format-ethernet": "LAN", "format-disconnected": "Offline"})
+        bar["bluetooth"].update({"format": "BT", "format-off": "", "format-connected": "BT {num_connections}"})
+        bar["wireplumber"].update({"format": "Vol", "format-muted": "Mute"})
+        bar["battery"].update({"format": "{capacity}%", "format-charging": "+{capacity}%", "format-plugged": "{capacity}%"})
+    if compact:
+        modules[:] = [m for m in modules if m not in {"cpu", "custom/wallpaper"}]
+        bar["hyprland/workspaces"]["persistent-workspaces"] = {}
+        if not island:
+            bar["modules-center"] = []
+            modules.insert(-1, "clock")
+    return bar
+
+
+def small_display():
+    try:
+        monitors = json.loads(subprocess.check_output(["hyprctl", "-j", "monitors"], text=True))
+        return any((m["height"] if m.get("transform", 0) % 2 else m["width"]) / m["scale"] < 800 for m in monitors)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+if __name__ == "__main__":
+    runtime = Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
+    path = runtime / "desktop-waybar.json"
+    families = subprocess.check_output(["fc-list", "-f", "%{family}\n"], text=True) if shutil.which("fc-list") else ""
+    icons = "Font Awesome" in families or "FontAwesome" in families
+    bar = layout(HERE / "config.jsonc", Path("/sys/class"), shutil.which("tide-island"), icons, small_display())
+    with tempfile.NamedTemporaryFile(mode="w", dir=runtime, delete=False) as config:
+        json.dump(bar, config)
+    Path(config.name).replace(path)
+    os.execlp("waybar", "waybar", "-c", str(path), "-s", str(HERE / "style.css"))

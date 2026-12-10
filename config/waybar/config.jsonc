@@ -1,0 +1,129 @@
+{
+  "reload_style_on_change": true,
+  "layer": "top",
+  "position": "top",
+  "spacing": 0,
+  "height": 30,
+  "modules-left": [
+    "custom/apps",
+    "hyprland/workspaces"
+  ],
+  "modules-center": [],
+  "modules-right": [
+    "custom/recorder",
+    "tray",
+    "wireplumber",
+    "network",
+    "bluetooth",
+    "cpu",
+    "battery",
+    "custom/wallpaper",
+    "custom/settings"
+  ],
+  "hyprland/workspaces": {
+    "on-click": "activate",
+    "format": "{id}",
+    "persistent-workspaces": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": []
+    }
+  },
+  "cpu": {
+    "format": "",
+    "interval": 5,
+    "tooltip-format": "CPU {usage}%"
+  },
+  "network": {
+    "format-wifi": "",
+    "format-ethernet": "",
+    "format-disconnected": "",
+    "tooltip-format-wifi": "{essid} · {signalStrength}% · {ipaddr}",
+    "tooltip-format-ethernet": "{ifname} · {ipaddr}",
+    "interval": 3,
+    "tooltip-format-disconnected": "Offline",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" wifi"
+  },
+  "battery": {
+    "tooltip-format-discharging": "{power:>1.0f}W↓ {capacity}%",
+    "tooltip-format-charging": "{power:>1.0f}W↑ {capacity}%",
+    "interval": 5,
+    "states": {
+      "warning": 20,
+      "critical": 10
+    },
+    "format": "{icon}  {capacity}%",
+    "format-charging": "  {capacity}%",
+    "format-plugged": "  {capacity}%",
+    "format-icons": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]
+  },
+  "custom/recorder": {
+    "exec": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" recorder indicator",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" recorder menu",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 12,
+    "hide-empty-text": true
+  },
+  "tray": {
+    "icon-size": 12,
+    "spacing": 8
+  },
+  "custom/apps": {
+    "format": "  Desktop",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" menu",
+    "on-click-right": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" keys",
+    "tooltip-format": "Start menu · Super+Tab\nRight-click for shortcuts · Middle-click for files",
+    "on-click-middle": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" files"
+  },
+  "custom/settings": {
+    "format": "",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" settings",
+    "on-click-right": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" session",
+    "tooltip-format": "Settings · Right-click for Power"
+  },
+  "wireplumber": {
+    "format": "{icon}",
+    "format-muted": "",
+    "scroll-step": 5,
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" sound",
+    "format-icons": [
+      "",
+      "",
+      ""
+    ],
+    "tooltip-format": "Volume {volume}% · Right-click to mute",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+  "margin-top": 7,
+  "margin-left": 10,
+  "margin-right": 10,
+  "bluetooth": {
+    "format": "",
+    "format-off": "",
+    "format-connected": " {num_connections}",
+    "format-no-controller": "",
+    "tooltip-format": "Bluetooth",
+    "tooltip-format-connected": "Bluetooth · {num_connections} connected",
+    "tooltip-format-off": "Bluetooth is off",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" bluetooth"
+  },
+  "custom/wallpaper": {
+    "format": "",
+    "tooltip-format": "Choose wallpaper and colors",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" wallpaper"
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "format-alt": "{:%a %d %b · %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>"
+  }
+}

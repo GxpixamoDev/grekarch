@@ -1,0 +1,40 @@
+[global]
+    follow = mouse
+    origin = top-right
+    offset = (12, 12)
+    width = (280, 380)
+    height = (0, 240)
+    notification_limit = 4
+    frame_width = 1
+    frame_color = "#35425b"
+    corner_radius = 12
+    gap_size = 8
+    padding = 13
+    horizontal_padding = 15
+    text_icon_padding = 10
+    max_icon_size = 40
+    font = Adwaita Sans 11
+    dmenu = rofi -dmenu -p Notification
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    word_wrap = yes
+    mouse_left_click = close_current
+    mouse_middle_click = do_action, close_current
+    mouse_right_click = close_all
+
+[urgency_low]
+    background = "#192335"
+    foreground = "#b2c2d8"
+    timeout = 4
+
+[urgency_normal]
+    background = "#192335"
+    foreground = "#e3edf8"
+    timeout = 7
+
+[urgency_critical]
+    background = "#232031"
+    foreground = "#f4edf4"
+    frame_color = "#f28e9c"
+    timeout = 0

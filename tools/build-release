@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Build a release and the matching static /install endpoint from a committed revision.
+set -euo pipefail
+if [[ $# -ne 3 ]]; then
+    echo 'Usage: tools/build-release OWNER/REPO vX.Y.Z OUTPUT_DIRECTORY' >&2
+    exit 2
+fi
+repo=$1
+version=$2
+output=$(realpath -m -- "$3")
+[[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$ && $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+    echo 'Use a GitHub repository and a version such as v1.0.0.' >&2
+    exit 2
+}
+cd -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/.."
+revision=$(git rev-parse HEAD)
+mkdir -p -- "$output"
+git archive --format=tar.gz --prefix=grekarch/ -o "$output/grekarch.tar.gz" "$revision"
+(cd -- "$output" && sha256sum grekarch.tar.gz > grekarch.tar.gz.sha256)
+read -r digest _ < "$output/grekarch.tar.gz.sha256"
+git show "$revision:publishing/install.in" |
+    sed -e "s|@ARCHIVE_URL@|https://github.com/$repo/releases/download/$version/grekarch.tar.gz|g" \
+        -e "s|@SHA256@|$digest|g" -e "s|@VERSION@|$version|g" > "$output/install"
+chmod 755 "$output/install"
+printf 'Built %s from %s\n' "$version" "$revision"

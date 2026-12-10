@@ -1,0 +1,651 @@
+diff --git a/application.cpp b/application.cpp
+index 9adb65b..c81d59c 100644
+--- a/application.cpp
++++ b/application.cpp
+@@ -27,6 +27,12 @@
+ #include <QCommandLineParser>
+ #include <QQmlApplicationEngine>
+ #include <QQmlContext>
++#include <QQmlPropertyMap>
++#include <QColor>
++#include <QFile>
++#include <QFileSystemWatcher>
++#include <QRegularExpression>
++#include <QStandardPaths>
+ 
+ #include <QDBusConnection>
+ #include <QPixmapCache>
+@@ -71,6 +77,33 @@ Application::Application(int& argc, char** argv)
+             }
+         }
+ 
++        const auto themeDirectory = qEnvironmentVariable(
++            "CUTEFISH_THEME_DIRECTORY",
++            QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/themes");
++        m_wallpaperPalette = new QQmlPropertyMap(this);
++        const auto refreshTheme = [this, themeDirectory] {
++            QFile palette(themeDirectory + "/current/waybar.css");
++            const QString css = palette.open(QIODevice::ReadOnly)
++                ? QString::fromUtf8(palette.readAll()) : QString();
++            const auto readColor = [&css](const QString &role, const QColor &fallback) {
++                const QRegularExpression expression("@define-color\\s+" + role + "\\s+(#[0-9a-fA-F]{6});");
++                const auto match = expression.match(css);
++                return match.hasMatch() ? QColor(match.captured(1)) : fallback;
++            };
++            const auto background = readColor("background", QColor("#151a27"));
++            m_wallpaperPalette->insert("background", background);
++            m_wallpaperPalette->insert("surface", background.lighter(126));
++            m_wallpaperPalette->insert("sidebar", background.lighter(151));
++            m_wallpaperPalette->insert("raised", background.lighter(192));
++            m_wallpaperPalette->insert("border", background.lighter(240));
++            m_wallpaperPalette->insert("foreground", readColor("foreground", QColor("#eaf1f9")));
++            m_wallpaperPalette->insert("accent", readColor("accent", QColor("#8bdcf4")));
++        };
++        refreshTheme();
++        auto *themeWatcher = new QFileSystemWatcher(this);
++        themeWatcher->addPath(themeDirectory);
++        connect(themeWatcher, &QFileSystemWatcher::directoryChanged, this, refreshTheme);
++
+         m_instance = true;
+     }
+ }
+@@ -116,6 +149,7 @@ void Application::openWindow(const QString &path)
+ {
+     Window *w = new Window;
+     w->rootContext()->setContextProperty("arg", path);
++    w->rootContext()->setContextProperty("wallpaperPalette", m_wallpaperPalette);
+     w->addImageProvider("thumbnailer", new ThumbnailProvider());
+     w->load(QUrl("qrc:/qml/main.qml"));
+ }
+diff --git a/application.h b/application.h
+index b87df0f..51d684a 100644
+--- a/application.h
++++ b/application.h
+@@ -22,6 +22,8 @@
+ 
+ #include <QApplication>
+ 
++class QQmlPropertyMap;
++
+ class Application : public QApplication
+ {
+     Q_OBJECT
+@@ -45,6 +47,7 @@ private:
+ 
+ private:
+     bool m_instance;
++    QQmlPropertyMap *m_wallpaperPalette = nullptr;
+ };
+ 
+ #endif // APPLICATION_H
+diff --git a/qml/FolderGridItem.qml b/qml/FolderGridItem.qml
+index a31614d..be6cafa 100644
+--- a/qml/FolderGridItem.qml
++++ b/qml/FolderGridItem.qml
+@@ -31,6 +31,11 @@ Item {
+     width: GridView.view.cellWidth
+     height: GridView.view.cellHeight
+ 
++    readonly property color themeAccent: typeof wallpaperPalette === "undefined"
++                                        ? FishUI.Theme.highlightColor : wallpaperPalette.accent
++    readonly property color themeText: typeof wallpaperPalette === "undefined"
++                                      ? FishUI.Theme.textColor : wallpaperPalette.foreground
++
+     property Item iconArea: _image.visible ? _image : _icon
+     property Item labelArea: _label
+     property Item background: _background
+@@ -68,7 +73,7 @@ Item {
+         y: _iconItem.y
+ 
+         // (Deprecated) Rectangle rounded corner.
+-        //color: selected || hovered ? FishUI.Theme.highlightColor : "transparent"
++        //color: selected || hovered ? themeAccent : "transparent"
+         color: "transparent"
+         // radius: FishUI.Theme.mediumRadius
+         // visible: selected || hovered
+@@ -100,6 +105,14 @@ Item {
+             antialiasing: true
+         }
+ 
++        ColorOverlay {
++            anchors.fill: _icon
++            source: _icon
++            color: themeAccent
++            opacity: 0.69
++            visible: model.isDir && _icon.visible && !control.GridView.view.isDesktopView
++        }
++
+         Image {
+             id: _image
+             anchors.fill: parent
+@@ -147,7 +160,7 @@ Item {
+             id: _selectedColorOverlay
+             anchors.fill: _iconItem
+             source: _iconItem
+-            color: FishUI.Theme.highlightColor
++            color: themeAccent
+             opacity: 0.5
+             visible: control.selected
+         }
+@@ -176,8 +189,8 @@ Item {
+         wrapMode: Text.Wrap
+         text: control.fileName
+         color: control.GridView.view.isDesktopView ? "white"
+-                                                   : selected ? FishUI.Theme.highlightColor
+-                                                              : FishUI.Theme.textColor
++                                                   : selected ? themeAccent
++                                                              : themeText
+         opacity: model.isHidden ? 0.8 : 1.0
+     }
+ 
+@@ -188,7 +201,7 @@ Item {
+         width: _label.paintedWidth + FishUI.Units.smallSpacing
+         height: _label.paintedHeight
+         radius: 4
+-        color: FishUI.Theme.highlightColor
++        color: themeAccent
+ 
+         opacity: {
+             if (control.selected && control.GridView.view.isDesktopView)
+diff --git a/qml/FolderListItem.qml b/qml/FolderListItem.qml
+index a9c09bc..e93f33f 100644
+--- a/qml/FolderListItem.qml
++++ b/qml/FolderListItem.qml
+@@ -41,10 +41,10 @@ Item {
+     property bool selected: model.selected
+     property bool blank: model.blank
+ 
+-    property color hoveredColor: FishUI.Theme.darkMode ? Qt.lighter(FishUI.Theme.backgroundColor, 2.3)
+-                                                       : Qt.darker(FishUI.Theme.backgroundColor, 1.05)
+-    property color selectedColor: FishUI.Theme.darkMode ? Qt.lighter(FishUI.Theme.backgroundColor, 1.2)
+-                                                        : Qt.darker(FishUI.Theme.backgroundColor, 1.15)
++    property color hoveredColor: FishUI.Theme.darkMode ? Qt.lighter(wallpaperPalette.surface, 2.3)
++                                                       : Qt.darker(wallpaperPalette.surface, 1.05)
++    property color selectedColor: FishUI.Theme.darkMode ? Qt.lighter(wallpaperPalette.surface, 1.2)
++                                                        : Qt.darker(wallpaperPalette.surface, 1.15)
+ //    onSelectedChanged: {
+ //        if (selected && !blank) {
+ //            _listItem.grabToImage(function(result) {
+@@ -60,7 +60,7 @@ Item {
+         id: _background
+         anchors.fill: parent
+         radius: FishUI.Theme.smallRadius
+-        color: selected ? FishUI.Theme.highlightColor : hovered ? hoveredColor : "transparent"
++        color: selected ? Qt.rgba(wallpaperPalette.accent.r, wallpaperPalette.accent.g, wallpaperPalette.accent.b, 0.18) : hovered ? hoveredColor : "transparent"
+         visible: selected || hovered
+         opacity: selected ? 0.1 : 2
+     }
+@@ -90,6 +90,14 @@ Item {
+                 asynchronous: true
+             }
+ 
++            ColorOverlay {
++                anchors.fill: _icon
++                source: _icon
++                color: wallpaperPalette.accent
++                opacity: 0.69
++                visible: model.isDir && _icon.visible
++            }
++
+             Image {
+                 id: _image
+                 width: parent.height * 0.8
+@@ -136,7 +144,7 @@ Item {
+                 id: _label
+                 text: model.fileName
+                 Layout.fillWidth: true
+-                color: selected ? FishUI.Theme.highlightColor : FishUI.Theme.textColor
++                color: selected ? wallpaperPalette.accent : wallpaperPalette.foreground
+                 textFormat: Text.PlainText
+                 elide: Qt.ElideMiddle
+                 opacity: model.isHidden ? 0.8 : 1.0
+@@ -145,7 +153,7 @@ Item {
+             Label {
+                 id: _label2
+                 text: model.fileSize
+-                color: selected ? FishUI.Theme.highlightColor : FishUI.Theme.disabledTextColor
++                color: selected ? wallpaperPalette.accent : FishUI.Theme.disabledTextColor
+                 textFormat: Text.PlainText
+                 Layout.fillWidth: true
+                 opacity: model.isHidden ? 0.8 : 1.0
+@@ -155,7 +163,7 @@ Item {
+         Label {
+             text: model.modified
+             textFormat: Text.PlainText
+-            color: selected ? FishUI.Theme.highlightColor : FishUI.Theme.disabledTextColor
++            color: selected ? wallpaperPalette.accent : FishUI.Theme.disabledTextColor
+             opacity: model.isHidden ? 0.8 : 1.0
+         }
+     }
+diff --git a/qml/FolderListView.qml b/qml/FolderListView.qml
+index a6914fd..816bc4a 100644
+--- a/qml/FolderListView.qml
++++ b/qml/FolderListView.qml
+@@ -452,7 +452,7 @@ ListView {
+                     anchors.topMargin: FishUI.Units.smallSpacing
+                     anchors.bottomMargin: FishUI.Units.smallSpacing
+                     radius: FishUI.Theme.smallRadius
+-                    color: FishUI.Theme.backgroundColor
++                    color: wallpaperPalette.surface
+                 }
+             }
+ 
+diff --git a/qml/FolderPage.qml b/qml/FolderPage.qml
+index 82d4900..68b0bfa 100644
+--- a/qml/FolderPage.qml
++++ b/qml/FolderPage.qml
+@@ -34,7 +34,14 @@ Item {
+     property alias currentUrl: dirModel.url
+     property alias model: dirModel
+     property Item currentView: _viewLoader.item
+-    property int statusBarHeight: 22
++    property int statusBarHeight: 32
++    property string folderTitle: {
++        var path = currentUrl.toString().replace(/\/$/, "")
++        if (path === "file://") return qsTr("File system")
++        if (path.indexOf("trash:") === 0) return qsTr("Trash")
++        var name = path.substring(path.lastIndexOf("/") + 1)
++        return name ? decodeURIComponent(name) : qsTr("Files")
++    }
+ 
+     signal requestPathEditor()
+ 
+@@ -117,34 +124,16 @@ Item {
+     }
+ 
+     Rectangle {
+-        id: _background
+         anchors.fill: parent
+-        anchors.rightMargin: 1
+-        radius: FishUI.Theme.mediumRadius
+-        color: FishUI.Theme.secondBackgroundColor
+-
+-        Rectangle {
+-            id: _topRightRect
+-            anchors.right: parent.right
+-            anchors.top: parent.top
+-            height: FishUI.Theme.mediumRadius
+-            width: FishUI.Theme.mediumRadius
+-            color: FishUI.Theme.secondBackgroundColor
+-        }
+-
+-        Rectangle {
+-            id: _bottomLeftRect
+-            anchors.left: parent.left
+-            anchors.bottom: parent.bottom
+-            height: FishUI.Theme.mediumRadius
+-            width: FishUI.Theme.mediumRadius
+-            color: FishUI.Theme.secondBackgroundColor
+-        }
++        color: wallpaperPalette.background
++        border.color: wallpaperPalette.border
++        radius: 12
+     }
+ 
+     Label {
+         id: _fileTips
+         text: qsTr("Empty folder")
++        color: wallpaperPalette.foreground
+         font.pointSize: 15
+         anchors.centerIn: parent
+         visible: dirModel.status === FM.FolderModel.Ready
+@@ -210,8 +199,48 @@ Item {
+     ColumnLayout {
+         anchors.fill: parent
+         anchors.bottomMargin: 2
++        anchors.leftMargin: 1
++        anchors.rightMargin: 1
+         spacing: 0
+ 
++        RowLayout {
++            Layout.fillWidth: true
++            Layout.leftMargin: 23
++            Layout.rightMargin: 23
++            Layout.topMargin: 17
++            Layout.bottomMargin: 10
++
++            Label {
++                text: folderPage.folderTitle
++                Layout.fillWidth: true
++                elide: Text.ElideRight
++                color: wallpaperPalette.foreground
++                font.pixelSize: 24
++                font.weight: Font.DemiBold
++            }
++
++            Button {
++                id: createFolder
++                text: qsTr("New folder")
++                leftPadding: 13
++                rightPadding: 13
++                topPadding: 7
++                bottomPadding: 7
++                background: Rectangle {
++                    color: createFolder.hovered ? wallpaperPalette.raised : wallpaperPalette.surface
++                    border.color: wallpaperPalette.border
++                    radius: 8
++                }
++                contentItem: Label {
++                    text: createFolder.text
++                    color: wallpaperPalette.accent
++                    font.pixelSize: 13
++                    font.weight: Font.DemiBold
++                }
++                onClicked: dirModel.newFolder()
++            }
++        }
++
+         Loader {
+             id: _viewLoader
+             Layout.fillWidth: true
+@@ -245,11 +274,14 @@ Item {
+         height: statusBarHeight
+         z: 999
+ 
+-//        Rectangle {
+-//            anchors.fill: parent
+-//            color: FishUI.Theme.backgroundColor
+-//            opacity: 0.7
+-//        }
++        Rectangle {
++            anchors.top: parent.top
++            anchors.left: parent.left
++            anchors.right: parent.right
++            anchors.margins: 12
++            height: 1
++            color: wallpaperPalette.border
++        }
+ 
+         MouseArea {
+             anchors.fill: parent
+@@ -257,21 +289,23 @@ Item {
+ 
+         RowLayout {
+             anchors.fill: parent
+-            anchors.leftMargin: FishUI.Units.smallSpacing
+-            anchors.rightMargin: FishUI.Units.smallSpacing
++            anchors.leftMargin: 15
++            anchors.rightMargin: 15
+             // anchors.bottomMargin: 1
+             spacing: FishUI.Units.largeSpacing
+ 
+             Label {
+                 Layout.alignment: Qt.AlignLeft
+-                font.pointSize: 10
++                font.pointSize: 9
++                color: Qt.tint(wallpaperPalette.foreground, Qt.rgba(0, 0, 0, 0.20))
+                 text: dirModel.count === 1 ? qsTr("%1 item").arg(dirModel.count)
+                                            : qsTr("%1 items").arg(dirModel.count)
+             }
+ 
+             Label {
+                 Layout.alignment: Qt.AlignLeft
+-                font.pointSize: 10
++                font.pointSize: 9
++                color: Qt.tint(wallpaperPalette.foreground, Qt.rgba(0, 0, 0, 0.20))
+                 text: qsTr("%1 selected").arg(dirModel.selectionCount)
+                 visible: dirModel.selectionCount >= 1
+             }
+@@ -298,7 +332,7 @@ Item {
+                 id: _emptyTrashBtn
+                 implicitHeight: statusBarHeight
+                 text: qsTr("Empty Trash")
+-                font.pointSize: 10
++                font.pointSize: 9
+                 onClicked: dirModel.emptyTrash()
+                 visible: dirModel.url === "trash:///"
+                          && _viewLoader.item
+diff --git a/qml/PathBar.qml b/qml/PathBar.qml
+index 4ad68a2..4a17bc0 100644
+--- a/qml/PathBar.qml
++++ b/qml/PathBar.qml
+@@ -34,8 +34,8 @@ Item {
+ 
+     Rectangle {
+         anchors.fill: parent
+-        color: FishUI.Theme.darkMode ? Qt.lighter(FishUI.Theme.secondBackgroundColor, 1.3)
+-                                     : FishUI.Theme.secondBackgroundColor
++        color: FishUI.Theme.darkMode ? Qt.lighter(wallpaperPalette.raised, 1.3)
++                                     : wallpaperPalette.raised
+         radius: FishUI.Theme.smallRadius
+         z: -1
+     }
+@@ -68,9 +68,9 @@ Item {
+ 
+         highlight: Rectangle {
+             radius: FishUI.Theme.smallRadius
+-            color: Qt.rgba(FishUI.Theme.highlightColor.r,
+-                           FishUI.Theme.highlightColor.g,
+-                           FishUI.Theme.highlightColor.b, FishUI.Theme.darkMode ? 0.3 : 0.1)
++            color: Qt.rgba(wallpaperPalette.accent.r,
++                           wallpaperPalette.accent.g,
++                           wallpaperPalette.accent.b, FishUI.Theme.darkMode ? 0.3 : 0.1)
+             smooth: true
+         }
+ 
+@@ -88,12 +88,12 @@ Item {
+             Rectangle {
+                 anchors.fill: parent
+                 radius: FishUI.Theme.smallRadius
+-                color: _item.pressed ? Qt.rgba(FishUI.Theme.textColor.r,
+-                                                   FishUI.Theme.textColor.g,
+-                                                   FishUI.Theme.textColor.b, FishUI.Theme.darkMode ? 0.05 : 0.1) :
+-                       _item.containsMouse ? Qt.rgba(FishUI.Theme.textColor.r,
+-                                                     FishUI.Theme.textColor.g,
+-                                                     FishUI.Theme.textColor.b, FishUI.Theme.darkMode ? 0.1 : 0.05) :
++                color: _item.pressed ? Qt.rgba(wallpaperPalette.foreground.r,
++                                                   wallpaperPalette.foreground.g,
++                                                   wallpaperPalette.foreground.b, FishUI.Theme.darkMode ? 0.05 : 0.1) :
++                       _item.containsMouse ? Qt.rgba(wallpaperPalette.foreground.r,
++                                                     wallpaperPalette.foreground.g,
++                                                     wallpaperPalette.foreground.b, FishUI.Theme.darkMode ? 0.1 : 0.05) :
+                                                               "transparent"
+ 
+                 smooth: true
+@@ -103,7 +103,7 @@ Item {
+                 id: _name
+                 text: model.name
+                 anchors.centerIn: parent
+-                color: selected ? FishUI.Theme.highlightColor : FishUI.Theme.textColor
++                color: selected ? wallpaperPalette.accent : wallpaperPalette.foreground
+             }
+         }
+     }
+@@ -120,10 +120,10 @@ Item {
+ 
+         background: Rectangle {
+             radius: FishUI.Theme.smallRadius
+-            color: FishUI.Theme.darkMode ? Qt.lighter(FishUI.Theme.secondBackgroundColor, 1.7)
+-                                         : FishUI.Theme.secondBackgroundColor
++            color: FishUI.Theme.darkMode ? Qt.lighter(wallpaperPalette.raised, 1.7)
++                                         : wallpaperPalette.raised
+             border.width: 1
+-            border.color: FishUI.Theme.highlightColor
++            border.color: wallpaperPalette.accent
+         }
+ 
+         onAccepted: {
+diff --git a/qml/SideBar.qml b/qml/SideBar.qml
+index c2c574d..7b4b9d8 100644
+--- a/qml/SideBar.qml
++++ b/qml/SideBar.qml
+@@ -51,7 +51,7 @@ ListView {
+     leftMargin: FishUI.Units.smallSpacing * 1.5
+     rightMargin: FishUI.Units.smallSpacing * 1.5
+     bottomMargin: FishUI.Units.smallSpacing
+-    spacing: FishUI.Units.smallSpacing
++    spacing: 3
+ 
+     ScrollBar.vertical: ScrollBar {
+         bottomPadding: FishUI.Units.smallSpacing
+@@ -62,16 +62,16 @@ ListView {
+     highlightResizeDuration : 0
+ 
+     highlight: Rectangle {
+-        radius: FishUI.Theme.mediumRadius
+-        color: FishUI.Theme.secondBackgroundColor
++        radius: 8
++        color: wallpaperPalette.raised
+         smooth: true
+ 
+         Rectangle {
+             anchors.fill: parent
+             radius: FishUI.Theme.mediumRadius
+-            color: Qt.rgba(FishUI.Theme.highlightColor.r,
+-                           FishUI.Theme.highlightColor.g,
+-                           FishUI.Theme.highlightColor.b, FishUI.Theme.darkMode ? 0.3 : 0.2)
++            color: Qt.rgba(wallpaperPalette.accent.r,
++                           wallpaperPalette.accent.g,
++                           wallpaperPalette.accent.b, FishUI.Theme.darkMode ? 0.3 : 0.2)
+         }
+     }
+ 
+@@ -87,7 +87,7 @@ ListView {
+             anchors.rightMargin: FishUI.Units.smallSpacing
+             anchors.topMargin: FishUI.Units.largeSpacing
+             anchors.bottomMargin: FishUI.Units.smallSpacing
+-            color: FishUI.Theme.textColor
++            color: Qt.tint(wallpaperPalette.foreground, Qt.rgba(0, 0, 0, 0.25))
+             font.pointSize: 9
+             font.bold: true
+             text: section
+@@ -100,8 +100,8 @@ ListView {
+         height: FishUI.Units.fontMetrics.height + FishUI.Units.largeSpacing * 1.5
+ 
+         property bool checked: sideBar.currentIndex === index
+-        property color hoveredColor: FishUI.Theme.darkMode ? Qt.lighter(FishUI.Theme.backgroundColor, 1.1)
+-                                                         : Qt.darker(FishUI.Theme.backgroundColor, 1.1)
++        property color hoveredColor: FishUI.Theme.darkMode ? Qt.lighter(wallpaperPalette.surface, 1.1)
++                                                         : Qt.darker(wallpaperPalette.surface, 1.1)
+         MouseArea {
+             id: _mouseArea
+             anchors.fill: parent
+@@ -176,12 +176,12 @@ ListView {
+         Rectangle {
+             anchors.fill: parent
+             radius: FishUI.Theme.mediumRadius
+-            color: _mouseArea.pressed ? Qt.rgba(FishUI.Theme.textColor.r,
+-                                               FishUI.Theme.textColor.g,
+-                                               FishUI.Theme.textColor.b, FishUI.Theme.darkMode ? 0.05 : 0.1) :
+-                   _mouseArea.containsMouse && !checked ? Qt.rgba(FishUI.Theme.textColor.r,
+-                                                                  FishUI.Theme.textColor.g,
+-                                                                  FishUI.Theme.textColor.b, FishUI.Theme.darkMode ? 0.1 : 0.05) :
++            color: _mouseArea.pressed ? Qt.rgba(wallpaperPalette.foreground.r,
++                                               wallpaperPalette.foreground.g,
++                                               wallpaperPalette.foreground.b, FishUI.Theme.darkMode ? 0.05 : 0.1) :
++                   _mouseArea.containsMouse && !checked ? Qt.rgba(wallpaperPalette.foreground.r,
++                                                                  wallpaperPalette.foreground.g,
++                                                                  wallpaperPalette.foreground.b, FishUI.Theme.darkMode ? 0.1 : 0.05) :
+                                                           "transparent"
+ 
+             smooth: true
+@@ -206,14 +206,14 @@ ListView {
+ 
+                 layer.enabled: true
+                 layer.effect: ColorOverlay {
+-                    color: checked ? FishUI.Theme.highlightColor : FishUI.Theme.textColor
++                    color: checked ? wallpaperPalette.accent : wallpaperPalette.foreground
+                 }
+             }
+ 
+             Label {
+                 id: _label
+                 text: model.name
+-                color: checked ? FishUI.Theme.highlightColor : FishUI.Theme.textColor
++                color: checked ? wallpaperPalette.accent : wallpaperPalette.foreground
+                 elide: Text.ElideRight
+                 Layout.fillWidth: true
+                 Layout.alignment: Qt.AlignVCenter
+diff --git a/qml/main.qml b/qml/main.qml
+index 4a57e5b..3ffda3f 100644
+--- a/qml/main.qml
++++ b/qml/main.qml
+@@ -29,13 +29,15 @@ FishUI.Window {
+     id: root
+     width: settings.width
+     height: settings.height
+-    minimumWidth: 900
+-    minimumHeight: 580
++    minimumWidth: 760
++    minimumHeight: 500
+     visible: true
+-    title: qsTr("File Manager")
++    title: _folderPage.folderTitle + " · " + qsTr("Cutefish Files")
+ 
+     background.opacity: 1
+-    header.height: 36 + FishUI.Units.largeSpacing
++    background.color: wallpaperPalette.surface
++    headerBackground.color: wallpaperPalette.surface
++    header.height: 62
+ 
+     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+     LayoutMirroring.childrenInherit: true
+@@ -62,7 +64,16 @@ FishUI.Window {
+             anchors.topMargin: FishUI.Units.smallSpacing * 1.5
+             anchors.bottomMargin: FishUI.Units.smallSpacing * 1.5
+ 
+-            spacing: FishUI.Units.smallSpacing
++            spacing: 7
++
++            Label {
++                text: qsTr("Files")
++                color: wallpaperPalette.foreground
++                font.pixelSize: 17
++                font.weight: Font.DemiBold
++                Layout.leftMargin: 8
++                Layout.rightMargin: 12
++            }
+ 
+             IconButton {
+                 Layout.fillHeight: true
+@@ -106,14 +117,25 @@ FishUI.Window {
+ 
+     RowLayout {
+         anchors.fill: parent
+-        spacing: 0
++        anchors.leftMargin: 12
++        anchors.rightMargin: 12
++        anchors.bottomMargin: 12
++        spacing: 12
+ 
+-        SideBar {
+-            id: _sideBar
++        Rectangle {
++            Layout.preferredWidth: 218
+             Layout.fillHeight: true
+-            width: 180 + FishUI.Units.largeSpacing
+-            onClicked: _folderPage.openUrl(path)
+-            onOpenInNewWindow: _folderPage.model.openInNewWindow(path)
++            color: wallpaperPalette.sidebar
++            border.color: wallpaperPalette.border
++            radius: 12
++
++            SideBar {
++                id: _sideBar
++                anchors.fill: parent
++                anchors.margins: 5
++                onClicked: _folderPage.openUrl(path)
++                onOpenInNewWindow: _folderPage.model.openInNewWindow(path)
++            }
+         }
+ 
+         FolderPage {
+diff --git a/window.cpp b/window.cpp
+index 2d8f6ea..6babab5 100644
+--- a/window.cpp
++++ b/window.cpp
+@@ -32,7 +32,13 @@ void Window::load(const QUrl &url)
+ {
+     QQmlApplicationEngine::load(url);
+ 
+-    QQuickWindow *w = qobject_cast<QQuickWindow *>(rootObjects().first());
++    const auto objects = rootObjects();
++    if (objects.isEmpty()) {
++        qWarning() << "Could not open Cutefish window" << url;
++        deleteLater();
++        return;
++    }
++    QQuickWindow *w = qobject_cast<QQuickWindow *>(objects.first());
+ 
+     if (w)
+         w->installEventFilter(this);

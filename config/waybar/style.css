@@ -1,0 +1,130 @@
+@import "../themes/current/waybar.css";
+
+* {
+  border: none;
+  min-height: 0;
+  font-family: "Adwaita Sans", "Font Awesome 7 Free Solid", "Font Awesome 7 Free", "Font Awesome 7 Brands", "Font Awesome 6 Free", "Font Awesome 6 Brands", "FontAwesome", sans-serif;
+  font-size: 12px;
+}
+
+window#waybar {
+  background: transparent;
+  color: mix(@foreground, white, 0.45);
+}
+
+.modules-left,
+.modules-right {
+  background-color: alpha(@background, 0.70);
+  border: 1px solid alpha(@foreground, 0.19);
+  border-radius: 15px;
+  padding: 0 6px;
+}
+
+#custom-apps {
+  font-weight: 700;
+  padding: 0 9px 0 6px;
+}
+
+#workspaces {
+  margin-right: 2px;
+}
+
+#workspaces button {
+  all: unset;
+  min-width: 20px;
+  margin: 3px 1px;
+  border-radius: 11px;
+  color: inherit;
+  font-weight: 600;
+}
+
+#workspaces button.empty {
+  color: alpha(mix(@foreground, white, 0.45), 0.68);
+}
+
+#workspaces button:hover {
+  background-color: alpha(white, 0.12);
+}
+
+#workspaces button.active {
+  background-color: alpha(@accent, 0.24);
+  color: @accent;
+}
+
+#clock,
+#tray,
+#wireplumber,
+#network,
+#bluetooth,
+#custom-wallpaper,
+#cpu,
+#battery,
+#custom-settings {
+  padding: 0 7px;
+}
+
+#custom-apps,
+#wireplumber,
+#network,
+#bluetooth,
+#custom-wallpaper,
+#custom-settings {
+  margin: 2px 0;
+  border-radius: 10px;
+}
+
+#custom-apps:hover,
+#wireplumber:hover,
+#network:hover,
+#bluetooth:hover,
+#custom-wallpaper:hover,
+#custom-settings:hover {
+  background-color: alpha(@accent, 0.16);
+  color: @accent;
+}
+
+#network.disconnected,
+#bluetooth.off,
+#wireplumber.muted {
+  opacity: 0.7;
+}
+
+#custom-recorder {
+  color: @accent;
+  background: alpha(@accent, 0.14);
+  border-radius: 10px;
+  padding: 0 8px;
+  margin: 2px 3px;
+  font-weight: 700;
+}
+
+#custom-recorder.paused, #custom-recorder.pending {
+  color: @foreground;
+}
+
+#battery.charging {
+  color: #9ee5bc;
+}
+
+#battery.warning {
+  color: #ffda94;
+}
+
+#battery.critical {
+  color: #ff9b9b;
+}
+
+tooltip {
+  background-color: @background;
+  color: @foreground;
+  border: 1px solid alpha(white, 0.18);
+  border-radius: 10px;
+  padding: 5px 8px;
+}
+
+#clock {
+  background-color: alpha(@background, 0.70);
+  color: @foreground;
+  border-radius: 15px;
+  padding: 0 12px;
+}

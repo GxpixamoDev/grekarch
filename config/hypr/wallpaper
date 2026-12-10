@@ -1,0 +1,445 @@
+#!/usr/bin/env python3
+"""Switch the wallpaper and derive a readable desktop palette from it."""
+
+import argparse
+from collections import Counter
+from contextlib import contextmanager
+import colorsys
+import ctypes as C
+from ctypes.util import find_library
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess as sp
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parent.parent
+THEMES = ROOT / "themes"
+CURRENT = THEMES / "current"
+DEFAULT = ROOT / "wallpapers/bundled/blue-hour.png"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif"}
+
+
+def sample(image):
+    pixbuf = C.CDLL(find_library("gdk_pixbuf-2.0"))
+    gobject = C.CDLL(find_library("gobject-2.0"))
+    load = pixbuf.gdk_pixbuf_new_from_file_at_scale
+    load.argtypes = [C.c_char_p, C.c_int, C.c_int, C.c_int, C.c_void_p]
+    load.restype = C.c_void_p
+    buffer = load(os.fsencode(image), 120, 120, 1, None)
+    if not buffer:
+        raise ValueError(f"Cannot read image: {image}")
+    try:
+        def get(name):
+            function = getattr(pixbuf, "gdk_pixbuf_get_" + name)
+            function.argtypes = [C.c_void_p]
+            return function(buffer)
+
+        width, height, stride, channels = map(get, ("width", "height", "rowstride", "n_channels"))
+        pixels = pixbuf.gdk_pixbuf_get_pixels
+        pixels.argtypes = [C.c_void_p]
+        pixels.restype = C.c_void_p
+        data = C.string_at(pixels(buffer), (height - 1) * stride + width * channels)
+        for row in range(height):
+            for col in range(width):
+                offset = row * stride + col * channels
+                if channels == 4 and data[offset + 3] < 128:
+                    continue
+                yield tuple(value / 255 for value in data[offset:offset + 3])
+    finally:
+        gobject.g_object_unref.argtypes = [C.c_void_p]
+        gobject.g_object_unref(buffer)
+
+
+def palette(image):
+    hues = Counter()
+    shadows = Counter()
+    for rgb in sample(image):
+        hue, saturation, value = colorsys.rgb_to_hsv(*rgb)
+        bucket = round(hue * 24) % 24
+        if saturation > 0.18 and 0.10 < value < 0.55:
+            shadows[bucket] += saturation
+        if saturation > 0.24 and value > 0.40:
+            hues[bucket] += saturation * value
+    primary = max(hues, key=hues.get, default=14)
+    dark = max(shadows, key=shadows.get, default=primary)
+    distant = {key: score for key, score in hues.items() if 4 <= (key - primary) % 24 <= 20}
+    secondary = max(distant, key=distant.get, default=(primary + 6) % 24)
+
+    def shade(bucket, saturation, value):
+        rgb = colorsys.hsv_to_rgb(bucket / 24, saturation, value)
+        return "#" + "".join(f"{round(channel * 255):02x}" for channel in rgb)
+
+    return {
+        "background": shade(dark, 0.47, 0.13),
+        "surface": shade(dark, 0.36, 0.24),
+        "edge": shade(dark, 0.30, 0.41),
+        "foreground": shade(primary, 0.075, 0.98),
+        "muted": shade(primary, 0.16, 0.77),
+        "accent": shade(primary, 0.52, 1),
+        "secondary": shade(secondary, 0.42, 0.98),
+    }
+
+
+def image_digest(image):
+    with image.open("rb") as content:
+        return hashlib.file_digest(content, "sha256").hexdigest()
+
+
+def build_theme(image):
+    digest = image_digest(image)[:16]
+    name = re.sub(r"[^a-z0-9]+", "-", image.stem.lower()).strip("-") or "image"
+    destination = THEMES / "generated" / f"{name}-{digest}"
+    destination.parent.mkdir(exist_ok=True)
+    if destination.is_dir():
+        if not (destination / "hyprlock-colors.conf").is_file():
+            colors = dict(re.findall(r"(\w+): (#[0-9a-f]{6,8});", (destination / "rofi.rasi").read_text()))
+            colors["background"] = colors["canvas"][:7]
+            write_lock_palette(destination, colors)
+        return destination
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temporary:
+        target = Path(temporary) / "theme"
+        target.mkdir()
+        write_theme(target, destination, image, palette(image))
+        try:
+            target.rename(destination)
+        except OSError:
+            if not destination.is_dir():
+                raise
+    return destination
+
+
+def write_lock_palette(target, colors):
+    bg, surface, fg, muted, accent = (
+        colors[key][1:] for key in ("background", "surface", "foreground", "muted", "accent")
+    )
+    with tempfile.NamedTemporaryFile(mode="w", dir=target, delete=False) as palette_file:
+        palette_file.write(
+            f"$lockPanel = rgba({bg}c9)\n"
+            f"$lockField = rgba({surface}ee)\n"
+            f"$lockOutline = rgba({accent}bb)\n"
+            f"$lockAccent = rgb({accent})\n"
+            f"$lockText = rgb({fg})\n"
+            f"$lockHint = rgb({muted})\n"
+        )
+    Path(palette_file.name).replace(target / "hyprlock-colors.conf")
+
+
+def write_theme(target, destination, image, colors):
+    bg, surface, edge, fg, muted, accent, secondary = (
+        colors[key] for key in ("background", "surface", "edge", "foreground", "muted", "accent", "secondary")
+    )
+    (target / "wallpaper").symlink_to(os.path.relpath(image, destination))
+    (target / "waybar.css").write_text(
+        f"@define-color foreground {fg};\n@define-color background {bg};\n@define-color accent {accent};\n"
+    )
+    (target / "hyprland.lua").write_text(f'''
+local accent = "rgb({accent[1:]})"
+hl.config({{
+    general = {{ col = {{ active_border = accent, inactive_border = "rgb({edge[1:]})" }} }},
+    group = {{ col = {{ border_active = accent }} }},
+    misc = {{ background_color = "rgb({bg[1:]})" }},
+}})
+''')
+    rofi = dict(canvas=bg + "bb", surface=surface, edge=edge, foreground=fg, muted=muted, accent=accent, active=surface)
+    (target / "rofi.rasi").write_text("* {\n" + "".join(f"    {key}: {value};\n" for key, value in rofi.items()) + "}\n")
+    write_lock_palette(target, colors)
+    terminal = [
+        bg, "#ff8e9e", "#9ae6af", "#fbd18b", accent, secondary, "#8de9e6", fg,
+        edge, "#ffb1bc", "#bbf3c9", "#ffe2ad", accent, secondary, "#b7f2f1", "#ffffff",
+    ]
+    (target / "kitty.conf").write_text(
+        f"background {bg}\nforeground {fg}\ncursor {accent}\ncursor_text_color {bg}\n"
+        f"selection_foreground {bg}\nselection_background {accent}\n"
+        f"active_tab_foreground {bg}\nactive_tab_background {accent}\n"
+        + "".join(f"color{index} {color}\n" for index, color in enumerate(terminal))
+    )
+    base_dunst = (ROOT / "dunst/dunstrc").read_text()
+    dunst_colors = {
+        "#35425b": edge, "#192335": surface, "#b2c2d8": muted, "#e3edf8": fg,
+        "#232031": bg, "#f4edf4": fg, "#f28e9c": secondary,
+    }
+    (target / "dunstrc").write_text(re.sub(r"#[0-9a-f]{6}", lambda m: dunst_colors.get(m[0], m[0]), base_dunst))
+    (target / "gtk.css").write_text(f'''
+@define-color theme_selected_bg_color {accent};
+@define-color theme_selected_fg_color {bg};
+@define-color accent_color {accent};
+@define-color accent_bg_color {accent};
+@define-color accent_fg_color {bg};
+@define-color window_bg_color {bg};
+@define-color window_fg_color {fg};
+@define-color headerbar_bg_color {surface};
+@define-color headerbar_fg_color {fg};
+''')
+
+
+def update_link(target):
+    with tempfile.TemporaryDirectory(dir=THEMES) as temporary:
+        link = Path(temporary) / "current"
+        link.symlink_to(target.relative_to(THEMES), target_is_directory=True)
+        link.replace(CURRENT)
+
+
+def layers():
+    output = sp.check_output(["hyprctl", "-j", "layers"], text=True)
+    return [surface for monitor in json.loads(output).values()
+            for level in monitor["levels"].values() for surface in level]
+
+
+def report(argv):
+    try:
+        return sp.run(argv, stdout=sp.DEVNULL, stderr=sp.DEVNULL, check=False)
+    except FileNotFoundError:
+        return sp.CompletedProcess(argv, 127)
+
+
+def wallpaper_executable():
+    return "swaybg"
+
+
+def local_command(name):
+    return shutil.which(name)
+
+
+def stop_swaybg(pids):
+    for pid in pids:
+        try:
+            if Path(os.readlink(f"/proc/{pid}/exe")).name == "swaybg":
+                os.kill(pid, signal.SIGTERM)
+        except (ProcessLookupError, FileNotFoundError):
+            pass
+
+
+def animated_wallpaper(image, instance, previous):
+    client, daemon = local_command("awww"), local_command("awww-daemon")
+    if not client or not daemon:
+        return False
+    query = [client, "query", "--namespace", "dotfiles"]
+    running = report(query).returncode == 0
+    process = None
+    if not running:
+        with (instance / "dotfiles-wallpaper.log").open("a") as log:
+            process = sp.Popen([daemon, "--namespace", "dotfiles", "--no-cache"],
+                               stdin=sp.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+        for _ in range(35):
+            if report(query).returncode == 0:
+                break
+            if process.poll() is not None:
+                return False
+            time.sleep(0.04)
+        else:
+            if process.poll() is None:
+                process.terminate()
+            return False
+    current = sp.run(query + ["--json"], capture_output=True, text=True, check=False)
+    # Query the daemon as well as our state so hot-plugged outputs are updated.
+    if running and previous.get("backend") == "awww" and previous.get("image") == str(image):
+        try:
+            outputs = json.loads(current.stdout).get("dotfiles", [])
+            if outputs and all(str(image) == item.get("displaying", {}).get("image") for item in outputs):
+                return True
+        except (TypeError, AttributeError, ValueError):
+            pass
+    fade = running and previous.get("backend") == "awww"
+    command = [client, "img", "--namespace", "dotfiles", "--transition-type", "fade" if fade else "none",
+               "--transition-duration", "0.65", "--transition-fps", "60", "--resize", "crop", str(image)]
+    if report(command).returncode == 0:
+        return True
+    if process is not None and process.poll() is None:
+        process.terminate()
+    return False
+
+
+def restore():
+    signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    directory = os.environ.get("XDG_RUNTIME_DIR")
+    if not signature or not directory:
+        raise ValueError("A running Hyprland session is required")
+    instance = Path(directory) / "hypr" / signature
+    state = instance / "dotfiles-wallpaper.json"
+    with (instance / "dotfiles-wallpaper.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        image = (CURRENT / "wallpaper").resolve()
+        if not image.is_file():
+            wallpapers = collection()
+            if not wallpapers:
+                return
+            image = wallpapers[0]
+        old_pids = {
+            layer["pid"] for layer in layers() if layer["namespace"] == "wallpaper" and layer["pid"] > 0
+        }
+        previous = json.loads(state.read_text()) if state.is_file() else {}
+        if animated_wallpaper(image, instance, previous):
+            state.write_text(json.dumps({"image": str(image), "backend": "awww"}))
+            stop_swaybg(old_pids)
+            return
+        if previous.get("image") == str(image) and previous.get("pid") in old_pids:
+            return
+        with (instance / "dotfiles-wallpaper.log").open("a") as log:
+            process = sp.Popen(
+                [wallpaper_executable(), "-i", str(image), "-m", "fill"],
+                stdin=sp.DEVNULL, stdout=log, stderr=log, start_new_session=True,
+            )
+        for _ in range(40):
+            if process.poll() is not None:
+                break
+            if any(layer["pid"] == process.pid and layer["namespace"] == "wallpaper" for layer in layers()):
+                state.write_text(json.dumps({"image": str(image), "pid": process.pid}))
+                stop_swaybg(old_pids)
+                return
+            time.sleep(0.05)
+        if process.poll() is None:
+            process.terminate()
+        raise ValueError(f"Could not display wallpaper. See {instance / 'dotfiles-wallpaper.log'}")
+
+
+def refresh_apps():
+    report([str(ROOT / "hypr/recorder/obs-theme.py")])
+    report([str(ROOT / "hypr/terminal-theme")])
+    report([str(ROOT / "hypr/chromium-theme")])
+    report(["hyprctl", "reload"])
+    for pid in {layer["pid"] for layer in layers() if layer["namespace"] == "waybar" and layer["pid"] > 0}:
+        try:
+            os.kill(pid, signal.SIGUSR2)
+        except ProcessLookupError:
+            pass
+    report(["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"])
+    dunst = CURRENT / "dunstrc"
+    report(["dunstctl", "reload", str(dunst if dunst.is_file() else CONFIG / "dunst/dunstrc")])
+
+
+def collection():
+    return sorted(
+        {path.resolve() for folder in (ROOT / "wallpapers/custom", ROOT / "wallpapers/bundled")
+         for path in folder.rglob("*") if path.is_file() and path.suffix.lower() in EXTENSIONS
+         and path.resolve().is_relative_to(ROOT)
+         and path.resolve().is_relative_to(folder)},
+        key=lambda path: (path != DEFAULT, str(path).lower()),
+    )
+
+
+@contextmanager
+def appearance_lock():
+    state_dir = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "dotfiles"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    with (state_dir / "appearance.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def publish_greeter():
+    helper = Path("/usr/local/lib/dotfiles-greeter/theme.py")
+    if (CONFIG / "hypr/sync-greeter").exists() and helper.is_file() and os.access("/var/lib/dotfiles-greeter/theme", os.W_OK):
+        report([str(helper), "publish", "--theme-dir", str(CURRENT)])
+
+
+def switch_theme(selected, prepare=False):
+    previous = CURRENT.resolve()
+    update_link(selected)
+    if prepare:
+        return
+    try:
+        restore()
+    except (OSError, ValueError, sp.CalledProcessError):
+        if previous.is_relative_to(THEMES) and previous.is_dir():
+            update_link(previous)
+        raise
+    publish_greeter()
+    refresh_apps()
+
+
+def trash_wallpaper(image):
+    with appearance_lock():
+        wallpapers = collection()
+        if not image.is_relative_to(ROOT / "wallpapers/custom"):
+            raise ValueError("Only imported wallpapers can be moved to Trash.")
+        if image not in wallpapers:
+            raise ValueError("This image is no longer in the wallpaper collection.")
+        if len(wallpapers) < 2:
+            raise ValueError("Add another wallpaper before deleting your last one.")
+
+        selected = (CURRENT / "wallpaper").resolve()
+        previous = CURRENT.resolve()
+        if selected == image:
+            fallback = next(path for path in wallpapers if path != image)
+            switch_theme(build_theme(fallback))
+
+        try:
+            result = sp.run(["gio", "trash", str(image)], capture_output=True, text=True, check=False)
+            if result.returncode:
+                raise ValueError(result.stderr.strip() or "Could not move the wallpaper to Trash.")
+        except (OSError, ValueError):
+            if selected == image:
+                switch_theme(previous)
+            raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", type=Path, nargs="?")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--menu", action="store_true", help="Choose a wallpaper using Rofi")
+    action.add_argument("--restore", action="store_true")
+    action.add_argument("--trash", action="store_true", help="Move an image in the collection to Trash")
+    parser.add_argument("--prepare", action="store_true", help="Generate the theme without refreshing the running session")
+    args = parser.parse_args()
+    if args.restore:
+        restore()
+        report([str(ROOT / "hypr/recorder/obs-theme.py")])
+        publish_greeter()
+        report([str(ROOT / "hypr/terminal-theme")])
+        report([str(ROOT / "hypr/chromium-theme")])
+        return
+    if args.menu:
+        images = collection()
+        choices = [path.stem for path in images] + ["Import image by path…"]
+        result = sp.run(["rofi", "-dmenu", "-no-custom", "-format", "i", "-p", "Wallpaper"],
+                        input="\n".join(choices), stdout=sp.PIPE, text=True)
+        if result.returncode:
+            return
+        index = int(result.stdout)
+        if index == len(images):
+            result = sp.run(["rofi", "-dmenu", "-p", "Image path"], input="", stdout=sp.PIPE, text=True)
+            if result.returncode or not result.stdout.strip():
+                return
+            args.image = Path(result.stdout.strip())
+        else:
+            args.image = images[index]
+    if args.image is None:
+        if args.trash:
+            parser.error("--trash requires an image")
+        os.execv(str(ROOT / "hypr/control"), ["control", "wallpaper-picker"])
+    image = args.image.expanduser().resolve()
+    if args.trash:
+        trash_wallpaper(image)
+        return
+    if not image.is_file() or image.suffix.lower() not in EXTENSIONS:
+        raise ValueError(f"Choose a supported image: {image}")
+    if image not in collection():
+        digest = image_digest(image)[:8]
+        destination = ROOT / "wallpapers/custom" / f"{image.stem}-{digest}{image.suffix.lower()}"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if not destination.exists():
+            shutil.copyfile(image, destination)
+        image = destination
+    selected = build_theme(image)
+    with appearance_lock():
+        switch_theme(selected, args.prepare)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, sp.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        if not {"--restore", "--trash"}.intersection(sys.argv):
+            report(["notify-send", "Wallpaper could not be applied", str(error)])
+        sys.exit(1)

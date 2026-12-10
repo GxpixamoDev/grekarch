@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+panel() {
+    local title=$1
+    shift
+    exec kitty --class local.dotfiles.Connectivity --title "$title" "$@"
+}
+unavailable() { exec rofi -e "$1"; }
+case ${1:-} in
+    menu) exec "$here/start-menu" ;;
+    settings)
+        shift
+        exec kitty --class local.dotfiles.Settings --title Settings python3 "$here/settings.py" "$@" ;;
+    wifi)
+        if command -v nmcli >/dev/null && LC_ALL=C nmcli -t -f RUNNING general 2>/dev/null | grep -qx running; then
+            if command -v nmtui >/dev/null; then panel Network nmtui; fi
+            panel Network --hold nmcli device status
+        fi
+        if systemctl is-active --quiet iwd && compgen -G '/sys/class/net/*/wireless' >/dev/null; then
+            if command -v impala >/dev/null; then panel 'Wi-Fi' impala; fi
+            if command -v iwctl >/dev/null; then panel 'Wi-Fi' iwctl; fi
+        fi
+        if command -v networkctl >/dev/null && systemctl is-active --quiet systemd-networkd; then
+            panel Network --hold networkctl --no-pager status
+        fi
+        if command -v ip >/dev/null; then panel Network --hold ip -brief address; fi
+        unavailable 'Install NetworkManager with nmtui, or iwd with iwctl, to manage connections.' ;;
+    bluetooth)
+        for app in bluetui bluetoothctl; do command -v "$app" >/dev/null && panel Bluetooth "$app"; done
+        unavailable 'Install BlueZ and bluetoothctl or bluetui to manage Bluetooth.' ;;
+    sound)
+        command -v pavucontrol >/dev/null && exec pavucontrol
+        command -v wiremix >/dev/null && panel Sound wiremix
+        panel Sound --hold wpctl status ;;
+    files)
+        shift
+        for app in cutefish-filemanager thunar dolphin nautilus pcmanfm-qt nemo; do
+            command -v "$app" >/dev/null && exec "$app" "${@:-$HOME}"
+        done
+        exec xdg-open "${1:-$HOME}" ;;
+    browser)
+        if command -v gtk-launch >/dev/null && browser=$(xdg-settings get default-web-browser 2>/dev/null) && [[ -n $browser ]]; then
+            exec gtk-launch "$browser"
+        fi
+        for app in firefox chromium google-chrome brave-browser; do command -v "$app" >/dev/null && exec "$app"; done
+        unavailable 'Install a web browser and select it as the default.' ;;
+    wallpaper-picker)
+        shift
+        if python3 -c 'import gi; gi.require_version("Gtk","4.0"); gi.require_version("WebKit","6.0"); from gi.repository import Gtk, WebKit; assert hasattr(Gtk, "FileDialog")' 2>/dev/null; then
+            exec python3 "$here/wallpaper-picker.py" "$@"
+        fi
+        [[ ${1:-} == --warm ]] && exit 0
+        exec "$here/wallpaper" --menu ;;
+    *) exit 2 ;;
+esac

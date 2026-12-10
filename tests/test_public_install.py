@@ -1,0 +1,132 @@
+"""Portable installer and hardware regressions. Run with python3 -m unittest discover -s tests."""
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+class Installation(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        scratch = Path(self.temp.name)
+        self.home = scratch / "different user"
+        self.config = self.home / "profile config"
+        self.state = scratch / "state"
+        self.runtime = scratch / "runtime"
+        self.runtime.mkdir(mode=0o700)
+        self.env = {**os.environ, "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.config),
+                    "XDG_STATE_HOME": str(self.state), "XDG_DATA_HOME": str(scratch / "data"),
+                    "XDG_RUNTIME_DIR": str(self.runtime), "XDG_CACHE_HOME": str(scratch / "cache")}
+        for var in ("HYPRLAND_INSTANCE_SIGNATURE", "WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS"):
+            self.env.pop(var, None)
+
+    def command(self, *args):
+        return subprocess.check_output(args, env=self.env, text=True, stderr=subprocess.STDOUT)
+
+    def install(self, action):
+        return self.command(REPO / "install.sh", action)
+
+    def test_preview_apply_update_restore(self):
+        self.install("--dry-run")
+        self.assertFalse(self.home.exists())
+        self.assertFalse(self.state.exists())
+        old = self.home / "old bar"
+        old.mkdir(parents=True)
+        (old / "my-style.css").write_text("old bar")
+        self.config.mkdir()
+        (self.config / "waybar").symlink_to(old)
+        hypr = self.config / "hypr"
+        hypr.mkdir()
+        (hypr / "local.lua").write_text("-- personal overrides\n")
+        (hypr / "hyprland.lua").write_text("-- previous config\n")
+        self.install("--apply")
+        self.assertIn("Already installed", self.install("--apply"))
+        self.assertTrue((self.config / "themes/current/wallpaper").is_file())
+        self.assertTrue(os.access(hypr / "desktop", os.X_OK))
+        for path in self.config.rglob("*"):
+            if path.is_symlink():
+                self.assertTrue(path.resolve(strict=True).is_relative_to(self.config))
+        if shutil.which("Hyprland"):
+            checked = self.command("Hyprland", "--verify-config", "--config", hypr / "hyprland.lua")
+            self.assertIn("config ok", checked)
+        # Import from outside the config root, as a recipient would after downloading an image.
+        photo = self.home / "my picture.png"
+        shutil.copy2(self.config / "wallpapers/bundled/ember.png", photo)
+        previous = (self.config / "themes/current/waybar.css").read_text()
+        self.command(hypr / "wallpaper", "--prepare", photo)
+        selected = (self.config / "themes/current/wallpaper").resolve()
+        self.assertEqual(selected.parent, self.config / "wallpapers/custom")
+        self.assertNotEqual(previous, (self.config / "themes/current/waybar.css").read_text())
+        self.assertIn("Already installed", self.install("--apply"))
+        self.assertEqual(selected, (self.config / "themes/current/wallpaper").resolve())
+        (self.config / "kitty/kitty.conf").write_text("post-install edit")
+        self.install("--restore")
+        self.assertTrue((self.config / "waybar").is_symlink())
+        self.assertEqual((hypr / "hyprland.lua").read_text(), "-- previous config\n")
+        self.assertEqual((hypr / "local.lua").read_text(), "-- personal overrides\n")
+        self.assertEqual((old / "my-style.css").read_text(), "old bar")
+        self.assertTrue(selected.is_file())
+        self.assertTrue(any(p.is_file() and not p.is_symlink() and p.read_bytes() == b"post-install edit"
+                            for p in self.state.glob("hypr-desktop/*/*/after/*")))
+
+    def test_rollback_multiple_installations(self):
+        self.install("--apply")
+        target = self.config / "kitty/kitty.conf"
+        target.write_text("local changes")
+        self.install("--apply")
+        self.install("--restore")
+        self.assertEqual(target.read_text(), "local changes")
+        self.install("--restore")
+        self.assertFalse(target.exists())
+
+    @unittest.skipUnless(shutil.which("lua"), "Lua executable unavailable")
+    def test_generic_monitor_and_per_display_scaling(self):
+        self.install("--apply")
+        (self.config / "hypr/desktop-preferences").write_text("scale:HDMI-A-2=1.5\nscale:eDP-2=1\n")
+        # Record monitor rules emitted while the actual Lua profile loads.
+        lua = """
+        hl = setmetatable({dsp = {}}, {__index=function() return function() end end})
+        local function stub() end
+        hl.dsp = setmetatable({window=setmetatable({}, {__index=function() return stub end}),
+                               workspace=setmetatable({}, {__index=function() return stub end})},
+                               {__index=function() return stub end})
+        hl.monitor = function(m) print(m.output .. '|' .. m.mode .. '|' .. m.scale) end
+        dofile(os.getenv('XDG_CONFIG_HOME') .. '/hypr/hyprland.lua')
+        """
+        output = self.command("lua", "-e", lua)
+        self.assertEqual(output.splitlines(), ["|preferred|auto", "HDMI-A-2|preferred|1.5", "eDP-2|preferred|1"])
+
+
+class BarLayout(unittest.TestCase):
+    def test_laptop_desktop_and_peripheral_batteries(self):
+        layout = runpy.run_path(str(REPO / "config/waybar/launch"))["layout"]
+        template = REPO / "config/waybar/config.jsonc"
+        with tempfile.TemporaryDirectory() as folder:
+            sys_class = Path(folder)
+            desktop = layout(template, sys_class, False)
+            self.assertNotIn("battery", desktop["modules-right"])
+            self.assertEqual(desktop["modules-center"], ["clock"])
+            compact = layout(template, sys_class, False, icons=False, compact=True)
+            self.assertNotIn("cpu", compact["modules-right"])
+            self.assertIn("clock", compact["modules-right"])
+            self.assertEqual(compact["network"]["format-ethernet"], "LAN")
+            battery = sys_class / "power_supply/battery_1"
+            battery.mkdir(parents=True)
+            (battery / "type").write_text("Battery\n")
+            (battery / "scope").write_text("Device\n")
+            self.assertNotIn("battery", layout(template, sys_class, False)["modules-right"])
+            (battery / "scope").write_text("System\n")
+            laptop = layout(template, sys_class, True)
+            self.assertIn("battery", laptop["modules-right"])
+            self.assertFalse(laptop["modules-center"])
+            self.assertEqual(laptop["bluetooth"]["format-no-controller"], "")
+
+
+if __name__ == "__main__":
+    unittest.main()

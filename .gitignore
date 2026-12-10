@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+/dist/
+/config/hypr/local.lua
+/config/hypr/desktop-preferences*
+/config/hypr/sync-greeter
+/config/themes/generated/
+/config/wallpapers/custom/

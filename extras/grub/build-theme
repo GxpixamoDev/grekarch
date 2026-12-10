@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Export the current wallpaper and palette into an installable GRUB theme."""
+
+import os
+import re
+import shutil
+import subprocess as sp
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+CURRENT = (Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "themes/current").resolve(strict=True)
+DESTINATION = Path.cwd() / "grub-theme"
+
+
+def main():
+    palette = dict(re.findall(r"(?m)^@define-color (background|foreground|accent) #(\w{6});$",
+                              (CURRENT / "waybar.css").read_text()))
+    background = palette["background"]
+    text = palette["foreground"]
+    accent = palette["accent"]
+    with TemporaryDirectory(dir=DESTINATION.parent) as temporary:
+        folder = Path(temporary)
+        filters = (
+            "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,"
+            f"drawbox=x=0:y=0:w=iw:h=ih:color=0x{background}@0.57:t=fill,"
+            f"drawbox=x=192:y=106:w=896:h=454:color=0x{background}@0.80:t=fill,"
+            f"drawbox=x=192:y=106:w=896:h=454:color=0x{text}@0.40:t=1,"
+            f"drawbox=x=608:y=107:w=64:h=2:color=0x{accent}:t=fill"
+        )
+        sp.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", CURRENT / "wallpaper",
+                "-vf", filters, "-frames:v", "1", "-threads", "1", folder / "wallpaper.png"], check=True)
+
+        for name, size, source in (("menu", "19", "DejaVu Sans:style=Book"), ("title", "31", "DejaVu Sans:style=Bold")):
+            font = sp.check_output(["fc-match", "-f", "%{file}", source], text=True)
+            sp.run([shutil.which("grub-mkfont") or "grub2-mkfont", "--size", size, "--output", folder / f"{name}.pf2", font], check=True)
+
+        (folder / "theme.txt").write_text(f'''desktop-image: "wallpaper.png"
+desktop-color: "#{background}"
+title-text: ""
+message-font: "DejaVu Sans Regular 19"
+message-color: "#{text}"
+message-bg-color: "#{background}"
+terminal-font: "DejaVu Sans Regular 19"
+
++ label {{
+    top = 18%
+    left = 17%
+    width = 66%
+    height = 42
+    text = "Boot Menu"
+    align = "center"
+    font = "DejaVu Sans Bold 31"
+    color = "#{accent}"
+}}
+
++ boot_menu {{
+    left = 20%
+    top = 29%
+    width = 60%
+    height = 39%
+    item_font = "DejaVu Sans Regular 19"
+    item_color = "#{text}"
+    selected_item_color = "#{accent}"
+    item_height = 32
+    item_padding = 4
+    item_spacing = 3
+}}
+
++ label {{
+    id = "__timeout__"
+    top = 70%
+    left = 17%
+    width = 66%
+    height = 26
+    text = "@TIMEOUT_NOTIFICATION_SHORT@"
+    align = "center"
+    font = "DejaVu Sans Regular 19"
+    color = "#{accent}"
+}}
+
++ label {{
+    top = 83%
+    left = 15%
+    width = 70%
+    height = 24
+    text = "Use the arrow keys to select. Press Enter to boot."
+    align = "center"
+    font = "DejaVu Sans Regular 19"
+    color = "#{text}"
+}}
+''')
+        DESTINATION.mkdir(exist_ok=True)
+        for resource in folder.iterdir():
+            resource.replace(DESTINATION / resource.name)
+    print(f"Built {DESTINATION} from {(CURRENT / 'wallpaper').resolve().name}")
+
+
+if __name__ == "__main__":
+    main()

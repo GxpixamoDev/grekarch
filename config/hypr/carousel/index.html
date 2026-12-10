@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wallpapers</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"><div></div><div></div></div>
+  <main>
+    <header>
+      <h1>Wallpapers</h1>
+      <button class="quiet close" id="close" aria-label="Close wallpaper picker">×</button>
+    </header>
+
+    <section class="gallery" aria-label="Wallpaper carousel">
+      <div class="stage" id="stage"></div>
+    </section>
+
+    <section class="selection" aria-label="Selected wallpaper">
+      <div class="stepper">
+        <button class="quiet arrow" id="previous" aria-label="Previous wallpaper">‹</button>
+        <div aria-live="polite" class="details">
+          <h2 id="name"></h2>
+          <p><span id="collection"></span><span class="divider"></span><span id="position"></span></p>
+        </div>
+        <button class="quiet arrow" id="next" aria-label="Next wallpaper">›</button>
+      </div>
+    </section>
+
+    <footer>
+      <div class="library-actions">
+        <button class="quiet browse" id="browse">Browse files</button>
+        <button class="quiet browse delete" id="delete" title="Move the selected wallpaper to Trash">Delete</button>
+      </div>
+      <p class="picker-status" id="picker-status" role="status" hidden></p>
+      <div class="keys" aria-label="Keyboard shortcuts">
+        <span><kbd>←</kbd><kbd>→</kbd> Browse</span>
+        <span><kbd>Enter</kbd> Apply</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+      <button class="apply" id="apply">Apply wallpaper</button>
+    </footer>
+  </main>
+</body>
+</html>

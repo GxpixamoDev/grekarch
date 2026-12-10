@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Publish the wallpaper colors as a GTK theme for Chromium."""
+
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = {
+    "gtk-3.0": "Adwaita/gtk-contained-dark.css",
+    "gtk-4.0": "Default/Default-dark.css",
+}
+
+
+def main():
+    source = (ROOT / "themes/current/waybar.css").read_text()
+    colors = dict(re.findall(r"^@define-color (background|foreground|accent) (#[0-9a-fA-F]{6});",
+                             source, re.MULTILINE))
+    style = (ROOT / "chromium/gtk.css").read_text()
+    declarations = "\n".join(f"@define-color wallpaper_{role} {colors[key]};"
+                             for role, key in [("bg", "background"), ("fg", "foreground"), ("accent", "accent")])
+    digest = hashlib.sha256((str(BASE) + declarations + style).encode()).hexdigest()[:12]
+    name = f"Dotfiles-Wallpaper-{digest}"
+    theme_root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "themes"
+    theme_root.mkdir(parents=True, exist_ok=True)
+    destination = theme_root / name
+    if not destination.exists():
+        with tempfile.TemporaryDirectory(dir=theme_root) as temporary:
+            build = Path(temporary) / name
+            for version, base in BASE.items():
+                gtk = build / version
+                gtk.mkdir(parents=True)
+                css = f'@import url("resource:///org/gtk/libgtk/theme/{base}");\n{declarations}\n\n{style}'
+                (gtk / "gtk.css").write_text(css)
+                (gtk / "gtk-dark.css").symlink_to("gtk.css")
+            try:
+                build.rename(destination)
+            except OSError:
+                if not destination.is_dir():
+                    raise
+
+    command = ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"]
+    if subprocess.check_output(command, text=True).strip() != f"'{name}'":
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", name], check=True)
+
+
+if __name__ == "__main__":
+    main()

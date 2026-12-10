@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+desktop_dir=$config_home/hypr
+source_dir=$(dirname -- "$(realpath -- "$desktop_dir/control")")
+
+have() {
+    command -v "$1" >/dev/null 2>&1
+}
+
+message() {
+    notify-send -a Hyprland "$1" "$2" || rofi -e "$1"$'\n'"$2"
+}
+
+# The instance directory is created and removed by Hyprland.
+start_once() {
+    local name=$1
+    shift
+    local instance_dir=${XDG_RUNTIME_DIR:?}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:?}
+    flock --nonblock --no-fork "$instance_dir/desktop-$name.lock" "$@" &
+}
+
+case ${1:-} in
+    start)
+        dunst_config=$config_home/themes/current/dunstrc
+        [[ -r $dunst_config ]] || dunst_config=$config_home/dunst/dunstrc
+        dunstctl reload "$dunst_config" >/dev/null 2>&1 ||
+            start_once dunst dunst -config "$dunst_config"
+
+        for agent in /usr/{lib,libexec}/polkit-kde-authentication-agent-1 /usr/{lib/polkit-gnome,libexec}/polkit-gnome-authentication-agent-1; do
+            [[ -x $agent ]] || continue
+            if ! pgrep -u "$UID" -f "^$agent( |$)" >/dev/null; then start_once polkit "$agent"; fi
+            break
+        done
+
+        if [[ -x $config_home/waybar/launch ]] &&
+            have waybar; then
+            start_once waybar "$config_home/waybar/launch"
+        fi
+        "$desktop_dir/wallpaper" --restore &
+        tide_launcher=$(command -v tide-island || true)
+        if [[ -n $tide_launcher ]]; then
+            # Quickshell children should not inherit the launch lock.
+            flock --nonblock --close "${XDG_RUNTIME_DIR:?}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:?}/desktop-tide-launch.lock" "$tide_launcher" &
+        fi
+
+        if have hypridle && have hyprlock; then
+            start_once hypridle hypridle
+        fi
+        ;;
+    menu|settings|wifi|bluetooth|sound|files|browser)
+        exec "$desktop_dir/control" "$@"
+        ;;
+    wallpaper)
+        shift
+        exec "$desktop_dir/wallpaper" "$@"
+        ;;
+    recorder)
+        shift
+        exec "$source_dir/recorder/recorder.py" "$@"
+        ;;
+    screenshot)
+        args=()
+        case ${2:-region} in
+            region)
+                accent=9dc7fb
+                background=101725
+                palette=$config_home/themes/current/waybar.css
+                if [[ -r $palette ]]; then
+                    while read -r token color hex; do
+                        [[ $token == @define-color && $hex =~ ^#([[:xdigit:]]{6})\;$ ]] || continue
+                        case $color in
+                            accent) accent=${BASH_REMATCH[1]} ;;
+                            background) background=${BASH_REMATCH[1]} ;;
+                        esac
+                    done < "$palette"
+                fi
+                command -v slurp >/dev/null || { message "Region capture" "Install slurp to select a region."; exit 1; }
+                geometry=$(slurp -b "${background}aa" -c "${accent}ff" -s "${accent}22") || exit 0
+                [[ -n $geometry ]] || exit 0
+                args=(-g "$geometry")
+                ;;
+            screen) ;;
+            *) exit 2 ;;
+        esac
+
+        pictures=$(xdg-user-dir PICTURES 2>/dev/null || true)
+        directory=${pictures:-"$HOME/Pictures"}/Screenshots
+        mkdir -p -- "$directory"
+        image=$(mktemp --suffix=.png -- "$directory/$(date +%Y-%m-%d_%H-%M-%S)-XXXXXX")
+        if ! grim "${args[@]}" "$image"; then
+            rm -f -- "$image"
+            message "Screenshot failed" "Hyprland did not return an image."
+            exit 1
+        fi
+
+        clipboard=$(command -v wl-copy || true)
+        if [[ -n $clipboard ]] && "$clipboard" --type image/png < "$image"; then
+            message "Screenshot saved and copied" "${image##*/}"
+        else
+            message "Screenshot saved" "${image##*/}"
+        fi
+        ;;
+    lock)
+        if have hyprlock; then
+            pgrep -u "$UID" -x hyprlock >/dev/null || exec hyprlock
+        else
+            message "Screen lock unavailable" "Install hyprlock to enable screen locking."
+        fi
+        ;;
+    keys)
+        exec rofi -dmenu -no-custom -p 'Shortcuts' -mesg 'Super is the Windows key' \
+            < "$desktop_dir/shortcuts.txt"
+        ;;
+    session)
+        menu=(rofi -dmenu -no-custom -theme "$source_dir/../rofi/start-menu.rasi")
+        selection=$(printf '%s\n' 'Lock screen' 'Log out' 'Suspend' 'Restart' 'Shut down' |
+            "${menu[@]}" -p 'Power') || exit 0
+        case $selection in
+            'Lock screen') exec "$desktop_dir/desktop" lock ;;
+            'Suspend') exec systemctl suspend ;;
+            'Log out'|'Restart'|'Shut down')
+                answer=$(printf '%s\n' 'Cancel' "$selection" |
+                    "${menu[@]}" -p "$selection?") || exit 0
+                [[ $answer == "$selection" ]] || exit 0
+                case $selection in
+                    'Restart') exec systemctl reboot ;;
+                    'Shut down') exec systemctl poweroff ;;
+                esac
+                if have uwsm && uwsm check is-active; then
+                    exec uwsm stop
+                fi
+                exec hyprctl dispatch 'hl.dsp.exit()'
+                ;;
+        esac
+        ;;
+    *)
+        printf 'Usage: %s {start|recorder|screenshot|lock|keys|session|menu|settings|wifi|bluetooth|sound|files|wallpaper}\n' "${0##*/}" >&2
+        exit 2
+        ;;
+esac

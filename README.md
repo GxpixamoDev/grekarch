@@ -1,0 +1,98 @@
+# Grekarch
+
+An Omarchy-inspired Hyprland desktop for Linux laptops and workstations. The wallpaper supplies the accent for window borders, the rounded Waybar, Rofi, Kitty and the lock screen. Two original backgrounds are included, Blue Hour and Ember.
+
+<img src="artwork/desktop-preview.png" alt="Start menu and Waybar on the Blue Hour desktop" width="560">
+
+## Install
+
+Use a normal desktop account with **Hyprland 0.57 or newer**, a working Wayland graphics driver, systemd and Python 3.11 or newer. Arch Linux with Hyprland 0.57.2 is the tested environment. Other Linux distributions can use the same configuration when they provide compatible packages. Choose your distribution's installation instructions for Hyprland. [Hyprland installation guide](https://wiki.hypr.land/0.57.0/getting-started/installation/)
+
+### Install with curl
+
+After installing the desktop dependencies, run this from your own desktop account.
+
+```sh
+curl -fsSL https://grekarch.playhelium.click/install | sh
+```
+
+The script downloads a versioned release, checks its SHA-256 digest, and applies the same installer used by a clone. To preview the file changes or restore the latest installation, use one of these commands.
+
+```sh
+curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --dry-run
+curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --restore
+```
+
+### Install from a clone or archive
+
+1. Clone the repository, or extract the release archive and open its directory.
+
+   ```sh
+   git clone https://github.com/GxpixamoDev/grekarch.git
+   cd grekarch
+   ```
+2. Install the desktop dependencies. On Arch Linux, use the following command with an up-to-date package database.
+
+   ```sh
+   sudo pacman -S --needed $(cat packages/arch.txt)
+   ```
+
+   On other distributions, install Hyprland, Wayland-capable Rofi, Kitty, Waybar, Dunst, libnotify, swaybg, GdkPixbuf, GLib, util-linux, procps, xdg-utils and a graphical file manager. A Nerd Font and Font Awesome supply icons. Without them, the menu and bar use text labels.
+3. Check dependencies, preview which files will change, then install.
+
+   ```sh
+   ./install.sh --check
+   ./install.sh --dry-run
+   ./install.sh --apply
+   ```
+
+4. Select **Hyprland** in your existing login manager. If you already use Hyprland, sign out and back in after saving your work.
+
+The installer copies editable files under `$XDG_CONFIG_HOME` (normally `~/.config`). You can remove the extracted folder afterward. It backs up each collision under `$XDG_STATE_HOME/hypr-desktop` (normally `~/.local/state/hypr-desktop`). If a component directory is itself a symlink, the installer saves the link as a unit and builds a private directory. Unrelated files in ordinary directories stay in place.
+
+Run `./install.sh --restore` from any copy of the release to undo the most recent installation for this config directory. It restores original files and symlinks, and retains displaced files in the backup's `after` directory. Package installations and preferences written by applications during a session are managed separately.
+
+## First session
+
+| Shortcut | Action |
+| --- | --- |
+| Super + Tab | Open the Start menu. Power is the third item. |
+| Super + Return / Space / E | Open Kitty, the app launcher, or the file manager |
+| Super + Ctrl + W | Choose or import a wallpaper |
+| Super + Left / Right | Switch workspaces |
+| Super + Ctrl + arrow or number | Move the current window and follow it. Add Shift to stay. |
+| Super + Print / Super + Shift + Print | Capture all displays or select a region |
+| Super + R / Super + Ctrl + R | Open the recorder or start and stop recording |
+| Super + Alt + R | Save a clip while the replay buffer is running |
+| Super + L / Super + Slash | Lock the session or list all shortcuts |
+
+Open **Start → Setup / Settings**, or click the three dots in Waybar, for searchable settings. Every monitor starts with its preferred mode and automatic scaling. **Display → Display scale** lists the actual connectors and saves the chosen scale per display. Use `hypr/local.lua` in your config directory for keyboard layout, monitor positioning or other personal overrides. Hyprland loads it last.
+
+Waybar detects system batteries and follows the active network interface. A Bluetooth adapter can appear after login. With Tide Island installed, the island supplies the clock; otherwise Waybar displays it. For network controls, the desktop uses NetworkManager's `nmtui` when NetworkManager is running, iwd tools on iwd Wi-Fi, and network status tools on wired-only machines.
+
+## Optional features
+
+| Feature | Install or enable |
+| --- | --- |
+| Blur-backed wallpaper cards | GTK 4.10+, PyGObject and the WebKitGTK 6.0 typelib. The basic Rofi picker also supports importing by path. Install `awww` for animated transitions. |
+| Audio and Bluetooth | PipeWire, pipewire-pulse, WirePlumber, `pactl`, pavucontrol and BlueZ. Enable Bluetooth using your distribution's service settings. `bluetui` and `impala` are optional terminal interfaces. |
+| Screenshots and recording | Grim, Slurp and wl-clipboard for screenshots. For recording, install GPU Screen Recorder with `gsr-cli`, PipeWire and xdg-desktop-portal-hyprland. Hardware H.264 is preferred, with software fallback where supported. OBS Studio adds scenes, filters and streaming. |
+| Lock, idle and media keys | hyprlock and hypridle, plus brightnessctl for supported backlights and playerctl for media controls |
+| Theme-aware applications | Fastfetch, cliamp, Chromium with its GTK appearance option, or Neovim with the included LazyVim starter. LazyVim downloads plugins on first use. The GTK integration selects a wallpaper-derived theme through GSettings when available. |
+| File manager and island | Cutefish, Thunar, Dolphin, Nautilus, PCManFM-Qt or Nemo. Tide Island starts when its launcher is on PATH. Optional source patches and boot-theme material are in [extras](extras/README.md). |
+
+Screenshots go to **Pictures/Screenshots**. Recordings and replay clips go to **Videos/Recordings**. Both respect the configured XDG user directories when the corresponding lookup tool or config is available.
+
+To import an image directly, run the following command inside Hyprland.
+
+```sh
+"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallpaper" "$HOME/Pictures/my-wallpaper.jpg"
+```
+
+Imported pictures and generated palettes stay in the user's config directory. The carousel can move imported pictures to Trash. Both starter backgrounds remain available.
+
+## Verification and credits
+
+Run `python3 -m unittest discover -s tests -v` as a regular user. The tests use temporary homes, check installation and rollback, and exercise laptop and desktop hardware layouts. When available, Hyprland verifies the installed profile and Lua checks the monitor rules.
+
+The Omarchy-derived settings retain their upstream MIT notice. The Neovim starter retains its Apache 2.0 license. Component-specific notices and source versions are listed in [CREDITS.md](CREDITS.md).

@@ -1,0 +1,39 @@
+/* Chromium marks the GTK nodes it samples with the .chromium class. */
+window.background.chromium {
+  background-color: mix(@wallpaper_bg, @wallpaper_accent, 0.10);
+  color: @wallpaper_fg;
+}
+
+.chromium headerbar.titlebar,
+.chromium menubar {
+  background-image: none;
+  background-color: mix(@wallpaper_bg, @wallpaper_accent, 0.26);
+  border-color: mix(@wallpaper_bg, @wallpaper_accent, 0.45);
+  color: @wallpaper_fg;
+}
+
+.chromium headerbar.titlebar:backdrop,
+.chromium menubar:backdrop {
+  background-color: mix(@wallpaper_bg, @wallpaper_accent, 0.15);
+}
+
+.chromium label,
+.chromium label.title {
+  color: @wallpaper_fg;
+}
+
+.chromium entry {
+  background-image: none;
+  background-color: mix(@wallpaper_bg, @wallpaper_fg, 0.08);
+  border-color: mix(@wallpaper_bg, @wallpaper_accent, 0.48);
+  color: @wallpaper_fg;
+}
+
+.chromium treeview.view cell:selected,
+.chromium treeview.view.cell:selected,
+.chromium textview text selection,
+.chromium entry selection {
+  background-image: none;
+  background-color: @wallpaper_accent;
+  color: @wallpaper_bg;
+}

@@ -1,0 +1,9 @@
+* {
+    canvas: #121921bb;
+    surface: #27323d;
+    edge: #495969;
+    foreground: #e7ecfa;
+    muted: #a5adc4;
+    accent: #7a9cff;
+    active: #27323d;
+}

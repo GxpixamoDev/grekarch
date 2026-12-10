@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+source_dir=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+desktop=$config_home/hypr/desktop
+theme=$source_dir/../rofi/start-menu.rasi
+
+# Only one Start menu can own the keyboard at a time.
+exec 9>"${XDG_RUNTIME_DIR:?}/dotfiles-start-menu.lock"
+flock -n 9 || exit 0
+
+menu_font=$(fc-match -f "%{family}" "JetBrainsMono Nerd Font" 2>/dev/null || true)
+
+choose() {
+    local title=$1
+    shift
+    local item
+    for item in "$@"; do
+        [[ $menu_font == *Nerd* ]] || item=${item#*  }
+        printf '%s\n' "$item"
+    done | rofi -dmenu -sync -no-custom -format i -p "$title…" -theme "$theme"
+}
+
+while choice=$(choose Go '󰀻  Apps' '󰧑  Learn' '  Power' '󱓞  Trigger' '  Style' '  Setup / Settings' \
+                          '  About' '  System'); do
+    case $choice in
+        0) exec rofi -show drun -p 'Launch…' 9>&- ;;
+        1)
+            item=$(choose Learn '  Keybindings' '  Hyprland' '󰣇  Arch' '  Omarchy') || continue
+            case $item in
+                0) exec "$desktop" keys 9>&- ;;
+                1) exec xdg-open https://wiki.hypr.land/ 9>&- ;;
+                2) exec xdg-open https://wiki.archlinux.org/ 9>&- ;;
+                3) exec xdg-open https://learn.omacom.io/ 9>&- ;;
+            esac ;;
+        2) exec "$desktop" session 9>&- ;;
+        3)
+            item=$(choose Trigger '  Screenshot region' '  Screenshot all displays' '󰂛  Toggle Do Not Disturb' '  Screen recorder') || continue
+            case $item in
+                0) exec "$desktop" screenshot region 9>&- ;;
+                1) exec "$desktop" screenshot screen 9>&- ;;
+                2) exec dunstctl set-paused toggle 9>&- ;;
+                3) exec "$desktop" recorder menu 9>&- ;;
+            esac ;;
+        4)
+            item=$(choose Style '  Wallpaper and colors' '󰍜  Waybar and launcher' '󰍹  Display') || continue
+            case $item in
+                0) exec "$desktop" wallpaper 9>&- ;;
+                1) exec "$desktop" settings Appearance 9>&- ;;
+                2) exec "$desktop" settings Display 9>&- ;;
+            esac ;;
+        5) exec "$desktop" settings 9>&- ;;
+        6) exec "$desktop" settings 'System information' 9>&- ;;
+        7) exec "$desktop" settings 'System and packages' 9>&- ;;
+    esac
+done

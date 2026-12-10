@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#352536"/><stop offset=".58" stop-color="#aa665e"/><stop offset="1" stop-color="#ffc58c"/></linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="1" y2=".75"><stop stop-color="#efb57c"/><stop offset=".64" stop-color="#c47b5e"/><stop offset="1" stop-color="#9e5e54"/></linearGradient>
+    <linearGradient id="ridge" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#975957"/><stop offset="1" stop-color="#563e4d"/></linearGradient>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0h1280v720H0z"/>
+  <circle cx="319" cy="266" r="52" fill="#fbd4a0"/>
+  <path fill="#ab776c" d="M0 422q114-42 199-59t189-12q125 18 246-22 139-47 248-16t227 8q102-23 171-20v419H0z"/>
+  <path fill="url(#sand)" d="M0 427q194-30 363-10t329 1q131-17 284-77 161-63 304-46v425H0z"/>
+  <path fill="url(#ridge)" d="M1280 295q-172 18-346 161-112 96-349 137 151-4 328-40t367-15z"/>
+  <path fill="#b06c59" d="M0 458q225-13 420 64t410 89q-212 31-396 4T0 600z"/>
+  <path fill="#76505a" d="M0 539q194 13 367 87t427 94H0z"/>
+  <path fill="#493947" d="M1280 534q-137 25-283 91-159 77-335 95h618z"/>
+</svg>

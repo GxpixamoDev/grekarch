@@ -1,0 +1,13 @@
+configuration {
+    modi: "drun,window";
+    font: "Adwaita Sans 12";
+    show-icons: true;
+    icon-theme: "Adwaita";
+    display-drun: "Apps";
+    display-window: "Windows";
+    drun-display-format: "{name}";
+    matching: "fuzzy";
+    sort: true;
+}
+
+@theme "omarchy"

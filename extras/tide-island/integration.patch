@@ -1,0 +1,227 @@
+diff --git a/DynamicIslandWindow.qml b/DynamicIslandWindow.qml
+index 698f5ca..8dff3ab 100644
+--- a/DynamicIslandWindow.qml
++++ b/DynamicIslandWindow.qml
+@@ -238,7 +238,8 @@ PanelWindow {
+     onRequestedWindowHeightChanged: root.reconcileWindowHeight()
+     Component.onCompleted: root.retainedWindowHeight = root.requestedWindowHeight
+ 
+-    exclusiveZone: Math.ceil(root.baseExclusiveZone * root.exclusiveZoneProgress)
++    exclusionMode: root.baseExclusiveZone === 0 ? ExclusionMode.Ignore : ExclusionMode.Normal
++    exclusiveZone: root.baseExclusiveZone === 0 ? -1 : Math.ceil(root.baseExclusiveZone * root.exclusiveZoneProgress)
+     WlrLayershell.layer: islandContainer.wallpaperPickerLayerVisible
+         || islandContainer.applicationLauncherLayerVisible
+         || islandContainer.fileShelfLayerVisible
+@@ -1245,10 +1246,10 @@ PanelWindow {
+             }
+ 
+             onWorkspaceActivated: function(workspaceId) {
+-                if(userConfig.islandShowWorkspaceOnAutoHide){
+-                    root.showAutoHiddenIsland();
+-                }
+-
++                islandContainer.currentWs = workspaceId;
++                if (!userConfig.islandShowWorkspaceOnAutoHide)
++                    return;
++                root.showAutoHiddenIsland();
+                 islandContainer.showWorkspaceCapsule(workspaceId);
+             }
+         }
+diff --git a/backend/StyleTokensBackend.cpp b/backend/StyleTokensBackend.cpp
+index af75882..422215f 100644
+--- a/backend/StyleTokensBackend.cpp
++++ b/backend/StyleTokensBackend.cpp
+@@ -1,6 +1,9 @@
+ #include "StyleTokensBackend.h"
+ 
+ #include <Qt>
++#include <QFile>
++#include <QFileSystemWatcher>
++#include <QRegularExpression>
+ 
+ namespace {
+ QColor hex(const char *value)
+@@ -25,38 +28,64 @@ QColor hex(const char *value)
+ StyleTokensBackend::StyleTokensBackend(QObject *parent)
+     : QObject(parent)
+ {
++    const QString themeDir = qEnvironmentVariable("TIDE_ISLAND_THEME_DIRECTORY");
++    if (themeDir.isEmpty())
++        return;
++    const auto reload = [this, themeDir] {
++        QFile file(themeDir + QStringLiteral("/current/waybar.css"));
++        if (!file.open(QIODevice::ReadOnly))
++            return;
++        const QString css = QString::fromUtf8(file.readAll());
++        const auto parse = [&css](const QString &name) {
++            const QRegularExpression setting("@define-color\\s+" + name + "\\s+(#[a-fA-F0-9]{6});");
++            return QColor(setting.match(css).captured(1));
++        };
++        const auto background = parse(QStringLiteral("background"));
++        const auto foreground = parse(QStringLiteral("foreground"));
++        const auto accent = parse(QStringLiteral("accent"));
++        if (background == m_background && foreground == m_foreground && accent == m_accent)
++            return;
++        m_background = background;
++        m_foreground = foreground;
++        m_accent = accent;
++        emit paletteChanged();
++    };
++    reload();
++    auto *watcher = new QFileSystemWatcher(this);
++    watcher->addPath(themeDir);
++    connect(watcher, &QFileSystemWatcher::directoryChanged, this, reload);
+ }
+ 
+ STYLE_GLOBAL_COLOR(transparent, Qt::transparent)
+ STYLE_GLOBAL_COLOR(black, Qt::black)
+ STYLE_GLOBAL_COLOR(white, Qt::white)
+ QColor StyleTokensBackend::clearBlack() const { return QColor(0, 0, 0, 0); }
+-STYLE_COLOR(panel, "#202125")
++QColor StyleTokensBackend::panel() const { return m_background.isValid() ? m_background.lighter(113) : hex("#202125"); }
+ STYLE_COLOR(surfaceBorder, "#26ffffff")
+ STYLE_COLOR(surfaceHighlight, "#0cffffff")
+-STYLE_COLOR(module, "#303136")
+-STYLE_COLOR(moduleHover, "#3a3b40")
+-STYLE_COLOR(track, "#242529")
+-STYLE_COLOR(cardFillActive, "#26272b")
+-STYLE_COLOR(cardFillHover, "#222327")
+-STYLE_COLOR(connectivityCard, "#343437")
+-STYLE_COLOR(connectivityCardHover, "#3a3a3d")
+-STYLE_COLOR(prompt, "#323236")
+-STYLE_COLOR(input, "#212226")
+-STYLE_COLOR(inputBorder, "#3f4046")
+-STYLE_COLOR(secondaryButton, "#4a4b50")
+-STYLE_COLOR(textPrimary, "#f5f5f7")
+-STYLE_COLOR(textPrimaryBright, "#f7f8fb")
+-STYLE_COLOR(textSecondary, "#b6b6bf")
+-STYLE_COLOR(textMuted, "#acadb6")
++QColor StyleTokensBackend::module() const { return m_background.isValid() ? m_background.lighter(148) : hex("#303136"); }
++QColor StyleTokensBackend::moduleHover() const { return m_background.isValid() ? m_background.lighter(180) : hex("#3a3b40"); }
++QColor StyleTokensBackend::track() const { return m_background.isValid() ? m_background.lighter(124) : hex("#242529"); }
++QColor StyleTokensBackend::cardFillActive() const { return m_background.isValid() ? m_background.lighter(138) : hex("#26272b"); }
++QColor StyleTokensBackend::cardFillHover() const { return m_background.isValid() ? m_background.lighter(127) : hex("#222327"); }
++QColor StyleTokensBackend::connectivityCard() const { return m_background.isValid() ? m_background.lighter(156) : hex("#343437"); }
++QColor StyleTokensBackend::connectivityCardHover() const { return m_background.isValid() ? m_background.lighter(180) : hex("#3a3a3d"); }
++QColor StyleTokensBackend::prompt() const { return m_background.isValid() ? m_background.lighter(152) : hex("#323236"); }
++QColor StyleTokensBackend::input() const { return m_background.isValid() ? m_background.lighter(120) : hex("#212226"); }
++QColor StyleTokensBackend::inputBorder() const { return m_background.isValid() ? m_background.lighter(200) : hex("#3f4046"); }
++QColor StyleTokensBackend::secondaryButton() const { return m_background.isValid() ? m_background.lighter(210) : hex("#4a4b50"); }
++QColor StyleTokensBackend::textPrimary() const { return m_foreground.isValid() ? m_foreground : hex("#f5f5f7"); }
++QColor StyleTokensBackend::textPrimaryBright() const { return m_foreground.isValid() ? m_foreground.lighter(107) : hex("#f7f8fb"); }
++QColor StyleTokensBackend::textSecondary() const { return m_foreground.isValid() ? m_foreground.darker(127) : hex("#b6b6bf"); }
++QColor StyleTokensBackend::textMuted() const { return m_foreground.isValid() ? m_foreground.darker(139) : hex("#acadb6"); }
+ STYLE_COLOR(textSoft, "#9da0a8")
+ STYLE_COLOR(textTertiary, "#7f828a")
+ STYLE_COLOR(textDisabled, "#878a92")
+ STYLE_COLOR(textSubtle, "#8f9198")
+ STYLE_COLOR(textDim, "#b5b7bf")
+-STYLE_COLOR(accent, "#0a84ff")
+-STYLE_COLOR(accentPressed, "#0066d6")
+-STYLE_COLOR(accentSoft, "#6ea8ff")
++QColor StyleTokensBackend::accent() const { return m_accent.isValid() ? m_accent : hex("#0a84ff"); }
++QColor StyleTokensBackend::accentPressed() const { return m_accent.isValid() ? m_accent.darker(125) : hex("#0066d6"); }
++QColor StyleTokensBackend::accentSoft() const { return m_accent.isValid() ? m_accent.lighter(112) : hex("#6ea8ff"); }
+ STYLE_COLOR(success, "#34c759")
+ STYLE_COLOR(warning, "#ffcc00")
+ STYLE_COLOR(danger, "#ff3b30")
+diff --git a/backend/StyleTokensBackend.h b/backend/StyleTokensBackend.h
+index 09b02ed..d95797c 100644
+--- a/backend/StyleTokensBackend.h
++++ b/backend/StyleTokensBackend.h
+@@ -14,34 +14,34 @@ class StyleTokensBackend final : public QObject {
+     Q_PROPERTY(QColor white READ white CONSTANT FINAL)
+     Q_PROPERTY(QColor clearBlack READ clearBlack CONSTANT FINAL)
+ 
+-    Q_PROPERTY(QColor panel READ panel CONSTANT FINAL)
++    Q_PROPERTY(QColor panel READ panel NOTIFY paletteChanged FINAL)
+     Q_PROPERTY(QColor surfaceBorder READ surfaceBorder CONSTANT FINAL)
+     Q_PROPERTY(QColor surfaceHighlight READ surfaceHighlight CONSTANT FINAL)
+-    Q_PROPERTY(QColor module READ module CONSTANT FINAL)
+-    Q_PROPERTY(QColor moduleHover READ moduleHover CONSTANT FINAL)
+-    Q_PROPERTY(QColor track READ track CONSTANT FINAL)
+-    Q_PROPERTY(QColor cardFillActive READ cardFillActive CONSTANT FINAL)
+-    Q_PROPERTY(QColor cardFillHover READ cardFillHover CONSTANT FINAL)
+-    Q_PROPERTY(QColor connectivityCard READ connectivityCard CONSTANT FINAL)
+-    Q_PROPERTY(QColor connectivityCardHover READ connectivityCardHover CONSTANT FINAL)
+-    Q_PROPERTY(QColor prompt READ prompt CONSTANT FINAL)
+-    Q_PROPERTY(QColor input READ input CONSTANT FINAL)
+-    Q_PROPERTY(QColor inputBorder READ inputBorder CONSTANT FINAL)
+-    Q_PROPERTY(QColor secondaryButton READ secondaryButton CONSTANT FINAL)
++    Q_PROPERTY(QColor module READ module NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor moduleHover READ moduleHover NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor track READ track NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor cardFillActive READ cardFillActive NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor cardFillHover READ cardFillHover NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor connectivityCard READ connectivityCard NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor connectivityCardHover READ connectivityCardHover NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor prompt READ prompt NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor input READ input NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor inputBorder READ inputBorder NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor secondaryButton READ secondaryButton NOTIFY paletteChanged FINAL)
+ 
+-    Q_PROPERTY(QColor textPrimary READ textPrimary CONSTANT FINAL)
+-    Q_PROPERTY(QColor textPrimaryBright READ textPrimaryBright CONSTANT FINAL)
+-    Q_PROPERTY(QColor textSecondary READ textSecondary CONSTANT FINAL)
+-    Q_PROPERTY(QColor textMuted READ textMuted CONSTANT FINAL)
++    Q_PROPERTY(QColor textPrimary READ textPrimary NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor textPrimaryBright READ textPrimaryBright NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor textSecondary READ textSecondary NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor textMuted READ textMuted NOTIFY paletteChanged FINAL)
+     Q_PROPERTY(QColor textSoft READ textSoft CONSTANT FINAL)
+     Q_PROPERTY(QColor textTertiary READ textTertiary CONSTANT FINAL)
+     Q_PROPERTY(QColor textDisabled READ textDisabled CONSTANT FINAL)
+     Q_PROPERTY(QColor textSubtle READ textSubtle CONSTANT FINAL)
+     Q_PROPERTY(QColor textDim READ textDim CONSTANT FINAL)
+ 
+-    Q_PROPERTY(QColor accent READ accent CONSTANT FINAL)
+-    Q_PROPERTY(QColor accentPressed READ accentPressed CONSTANT FINAL)
+-    Q_PROPERTY(QColor accentSoft READ accentSoft CONSTANT FINAL)
++    Q_PROPERTY(QColor accent READ accent NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor accentPressed READ accentPressed NOTIFY paletteChanged FINAL)
++    Q_PROPERTY(QColor accentSoft READ accentSoft NOTIFY paletteChanged FINAL)
+     Q_PROPERTY(QColor success READ success CONSTANT FINAL)
+     Q_PROPERTY(QColor warning READ warning CONSTANT FINAL)
+     Q_PROPERTY(QColor danger READ danger CONSTANT FINAL)
+@@ -134,4 +134,12 @@ public:
+     int durationControl() const;
+     int durationQuick() const;
+     int durationStandard() const;
++
++signals:
++    void paletteChanged();
++
++private:
++    QColor m_background;
++    QColor m_foreground;
++    QColor m_accent;
+ };
+diff --git a/tide-island-launcher b/tide-island-launcher
+index 4e080af..8f11093 100644
+--- a/tide-island-launcher
++++ b/tide-island-launcher
+@@ -9,6 +9,7 @@ QML_PATH="${TIDE_ISLAND_QML_PATH:-$INSTALL_PREFIX/share/tide-island}"
+ CONFIG_APP="${TIDE_ISLAND_CONFIG_APP:-$INSTALL_PREFIX/bin/tide-island-config-app}"
+ QML_MODULE_PATH="$INSTALL_PREFIX/@CMAKE_INSTALL_LIBDIR@/qt6/qml"
+ SERVICE_NAME="tide-island.service"
++QUICKSHELL="${TIDE_ISLAND_QUICKSHELL:-/usr/bin/quickshell}"
+ 
+ export QML_IMPORT_PATH="$QML_MODULE_PATH${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+ export QUICKSHELL_LYRICS_BACKEND="${QUICKSHELL_LYRICS_BACKEND:-$QML_PATH/bin/lyricsmpris}"
+@@ -18,8 +19,8 @@ export MALLOC_CONF="${MALLOC_CONF:-narenas:2,background_thread:true,dirty_decay_
+ 
+ if [[ "${SYSTEMD_EXEC_PID:-}" != "$$" ]]; then
+   if systemctl --user is-active --quiet "$SERVICE_NAME" \
+-      || pgrep -u "$(id -u)" -f "/usr/bin/quickshell -p $QML_PATH" >/dev/null; then
+-    /usr/bin/quickshell ipc --any-display -p "$QML_PATH" call island show >/dev/null 2>&1 || true
++      || pgrep -u "$(id -u)" -f "$QUICKSHELL -p $QML_PATH" >/dev/null; then
++    "$QUICKSHELL" ipc --any-display -p "$QML_PATH" call island show >/dev/null 2>&1 || true
+     exit 0
+   fi
+ fi
+@@ -32,4 +33,4 @@ if [[ "$compositor_override" == "niri" ]] \
+   "$CONFIG_APP" --ensure-niri-shortcuts || true
+ fi
+ 
+-exec /usr/bin/quickshell -p "$QML_PATH" "$@"
++exec "$QUICKSHELL" -p "$QML_PATH" "$@"
