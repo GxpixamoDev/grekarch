@@ -1,15 +1,16 @@
 adwaita-fonts
+alsa-lib
 awww
 bluetui
 bluez
 bluez-utils
 brightnessctl
 chromium
-cliamp
 cmake
 fastfetch
 fd
 ffmpeg
+flac
 gcc
 git
 gpu-screen-recorder
@@ -26,11 +27,14 @@ iwd
 jq
 less
 libnotify
+libogg
 libpulse
+libvorbis
 linux-firmware
 man-db
 mesa
 mesa-utils
+mpg123
 neovim
 networkmanager
 ninja
@@ -64,3 +68,4 @@ xdg-desktop-portal
 xdg-desktop-portal-gtk
 xdg-desktop-portal-hyprland
 xorg-xwayland
+yt-dlp
