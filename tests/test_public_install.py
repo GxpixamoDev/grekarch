@@ -132,6 +132,22 @@ class Installation(unittest.TestCase):
         self.assertEqual(output.splitlines(), ["|preferred|auto", "HDMI-A-2|preferred|1.5", "eDP-2|preferred|1"])
 
 
+class StartLayout(unittest.TestCase):
+    def test_every_home_action_fits_and_the_centered_logo_is_pixel_aligned(self):
+        layout = runpy.run_path(str(REPO / "config/rofi/start-logo"))["home_style"]
+        for count in (10, 13):
+            for width, height in ((1920, 1043), (854, 443), (319, 475)):
+                with self.subTest(count=count, width=width):
+                    theme = layout(count, (width, height), '"example.svg"')
+                    lines, columns = map(int, re.search(r"lines: (\d+); columns: (\d+);", theme).groups())
+                    panel = int(re.search(r"width: (\d+)px;", theme)[1])
+                    self.assertGreaterEqual(lines * columns, count)
+                    self.assertEqual(panel % 2, 0)
+                    self.assertLess(panel, width)
+                    if width == 854:
+                        self.assertEqual(columns, 2)
+
+
 class BarLayout(unittest.TestCase):
     def test_laptop_desktop_and_peripheral_batteries(self):
         layout = runpy.run_path(str(REPO / "config/waybar/launch"))["layout"]

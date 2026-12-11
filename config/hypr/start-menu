@@ -14,18 +14,18 @@ menu_font=$(fc-match -f "%{family}" "JetBrainsMono Nerd Font" 2>/dev/null || tru
 
 choose() {
     local title=$1
-    local menu_theme=$theme
-    if [[ $title == Go ]]; then
-        GREAKARCH_START_LOGO=$("$source_dir/../rofi/start-logo")
-        export GREAKARCH_START_LOGO
-        menu_theme=$source_dir/../rofi/start-home.rasi
-    fi
     shift
+    local -a style=(-theme "$theme")
+    if [[ $title == Go ]]; then
+        local home_style
+        home_style=$("$source_dir/../rofi/start-logo" "$#")
+        style=(-theme "$source_dir/../rofi/start-home.rasi" -theme-str "$home_style")
+    fi
     local item
     for item in "$@"; do
         [[ $menu_font == *Nerd* ]] || item=${item#*  }
         printf '%s\n' "$item"
-    done | rofi -dmenu -sync -no-custom -format i -p "$title…" -theme "$menu_theme"
+    done | rofi -dmenu -sync -no-custom -format i -p "$title…" "${style[@]}"
 }
 
 while choice=$(choose Go '󰀻  Apps' '󰓅  Optimize' '  Power' '󱓞  Trigger' '  Style' '  Setup / Settings' \
@@ -34,13 +34,7 @@ while choice=$(choose Go '󰀻  Apps' '󰓅  Optimize' '  Power' '󱓞  Trigg
         0) exec rofi -show drun -p 'Launch…' 9>&- ;;
         1) exec "$source_dir/optimize" 9>&- ;;
         9)
-            item=$(choose Learn '  Keybindings' '  Hyprland' '󰣇  Arch' '  Omarchy') || continue
-            case $item in
-                0) exec "$desktop" keys 9>&- ;;
-                1) exec xdg-open https://wiki.hypr.land/ 9>&- ;;
-                2) exec xdg-open https://wiki.archlinux.org/ 9>&- ;;
-                3) exec xdg-open https://learn.omacom.io/ 9>&- ;;
-            esac ;;
+            exec xdg-open https://docs.grekarch.playhelium.click/ 9>&- ;;
         2) exec "$desktop" session 9>&- ;;
         3)
             item=$(choose Trigger '  Screenshot region' '  Screenshot all displays' '󰂛  Toggle Do Not Disturb' '  Screen recorder') || continue

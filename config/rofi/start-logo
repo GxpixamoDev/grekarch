@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Return the Rofi string literal for the emblem painted with Waybar's palette."""
+"""Prepare the wallpaper-colored emblem and size the Start menu for the current output."""
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,5 +36,38 @@ def menu_logo():
         return emblem
 
 
+def available_size():
+    try:
+        screens = json.loads(subprocess.check_output(
+            ["hyprctl", "-j", "monitors"], stderr=subprocess.DEVNULL, timeout=1
+        ))
+        screen = next((monitor for monitor in screens if monitor.get("focused")), screens[0])
+        width, height = screen["width"], screen["height"]
+        if screen.get("transform", 0) % 2:
+            width, height = height, width
+        left, top, right, bottom = screen.get("reserved", [0, 0, 0, 0])
+        return int(width / screen["scale"]) - left - right, int(height / screen["scale"]) - top - bottom
+    except (OSError, ValueError, KeyError, IndexError, subprocess.SubprocessError):
+        return 800, 600
+
+
+def home_style(count, size, filename):
+    width, height = size
+    compact = height < 176 + 36 * count
+    columns = 2 if compact and width >= 420 else 1
+    rows = (count + columns - 1) // columns
+    # An even panel and even icon keep the centered SVG on whole pixels.
+    panel = min(540 if columns == 2 else 320, max(2, width - 12))
+    rules = [
+        f"window {{ width: {panel - panel % 2}px; }}",
+        f"icon-brand {{ filename: {filename}; }}",
+        f"listview {{ lines: {rows}; columns: {columns}; }}",
+    ]
+    if compact:
+        rules.extend(["icon-brand { size: 48px; }", "element { padding: 2px 7px; }"])
+    return "\n".join(rules)
+
+
 if __name__ == "__main__":
-    print(json.dumps(str(menu_logo()), ensure_ascii=False))
+    filename = json.dumps(str(menu_logo()), ensure_ascii=False)
+    print(home_style(int(sys.argv[1]), available_size(), filename) if sys.argv[1:] else filename)

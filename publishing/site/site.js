@@ -1,19 +1,5 @@
 "use strict";
 
-const previews = {
-  aegean: {
-    title: "Aegean", caption: "The Fastfetch terminal",
-    alt: "A Greek temple above the Aegean Sea with Fastfetch open in a wallpaper-themed Kitty terminal"
-  },
-  "blue-hour": {
-    title: "Blue Hour", caption: "Searchable terminal settings",
-    alt: "The GreakArch Settings interface over a twilight mountain lake with blue window accents"
-  },
-  ember: {
-    title: "Ember", caption: "The crowned Start menu",
-    alt: "The Start menu over the Ember dunes with a peach mountain and green laurel above its search field"
-  }
-};
 const installer = "curl -fsSL https://grekarch.playhelium.click/install | sh";
 const modes = {
   preview: {
@@ -34,22 +20,8 @@ const modes = {
 };
 
 const byId = id => document.getElementById(id);
-const desktopImage = byId("desktop-image");
-const fullPreview = byId("full-preview");
 const command = byId("command");
 let resetCopy;
-
-function showPreview(name) {
-  const {title, caption, alt} = previews[name];
-  desktopImage.src = "assets/desktop-" + name + ".webp";
-  desktopImage.alt = alt;
-  byId("shot-title").textContent = title;
-  byId("shot-caption").textContent = caption;
-  fullPreview.href = desktopImage.src;
-  fullPreview.dataset.title = title + " desktop preview";
-  fullPreview.dataset.alt = alt;
-  fullPreview.setAttribute("aria-label", "Open the full " + title + " desktop preview");
-}
 
 function showMode(name) {
   const {heading, description, command: text} = modes[name];
@@ -70,7 +42,6 @@ function bindPicker(name, update) {
   window.addEventListener("pageshow", sync);
 }
 
-bindPicker("wallpaper", showPreview);
 bindPicker("mode", showMode);
 
 const viewer = byId("viewer");
@@ -111,4 +82,67 @@ byId("copy").addEventListener("click", async () => {
   window.clearTimeout(resetCopy);
   resetCopy = window.setTimeout(() => { byId("copy-label").textContent = "Copy"; }, 2400);
 });
+
+const mast = document.querySelector(".mast");
+const menu = byId("mobile-menu");
+const navigation = byId("main-nav");
+const smallScreen = matchMedia("(max-width: 780px)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function setMenu(open) {
+  navigation.classList.toggle("open", open);
+  menu.setAttribute("aria-expanded", String(open));
+  menu.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+}
+menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") === "false"));
+navigation.addEventListener("click", () => setMenu(false));
+smallScreen.addEventListener("change", () => setMenu(false));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    setMenu(false);
+    menu.focus();
+  }
+});
+
+function dockHeader() {
+  if (scrollY > 64) mast.classList.add("docked");
+  else if (scrollY < 20) mast.classList.remove("docked");
+}
+window.addEventListener("scroll", dockHeader, {passive: true});
+dockHeader();
+
+const reel = byId("gallery-reel");
+const previous = document.querySelector('[data-dir="-1"]');
+const next = document.querySelector('[data-dir="1"]');
+
+function updateGalleryControls() {
+  previous.disabled = reel.scrollLeft < 2;
+  next.disabled = reel.scrollLeft + reel.clientWidth >= reel.scrollWidth - 2;
+}
+function advanceGallery(direction) {
+  const step = reel.children[1].offsetLeft - reel.children[0].offsetLeft;
+  reel.scrollBy({left: direction * step, behavior: reducedMotion.matches ? "instant" : "smooth"});
+}
+previous.addEventListener("click", () => advanceGallery(-1));
+next.addEventListener("click", () => advanceGallery(1));
+reel.addEventListener("keydown", event => {
+  if (event.target === reel && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+    event.preventDefault();
+    advanceGallery(event.key === "ArrowLeft" ? -1 : 1);
+  }
+});
+reel.addEventListener("scroll", updateGalleryControls, {passive: true});
+window.addEventListener("resize", updateGalleryControls);
+updateGalleryControls();
+
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting, intersectionRatio} of entries) {
+      if (!isIntersecting) target.classList.remove("in-view");
+      else if (intersectionRatio >= 0.1) target.classList.add("in-view");
+    }
+  }, {threshold:[0, 0.1]});
+  document.querySelectorAll(".section-head, .preview-card, .workflow-grid > div, .section-intro, .install-grid")
+    .forEach(node => observer.observe(node));
+}
 document.documentElement.classList.add("enhanced");
