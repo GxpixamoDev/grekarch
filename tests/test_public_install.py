@@ -47,6 +47,10 @@ class Installation(unittest.TestCase):
             peak = svg.find(".//*[@id='peak']")[0].get("fill")
             laurel = svg.find(".//*[@id='laurel']").get("fill")
             self.assertEqual((peak, laurel), (colors["accent"], colors["secondary"]))
+            facet = svg.find(".//*[@class='warning']").get("fill")
+            background = bytes.fromhex(colors["background"][1:])
+            expected = bytes(round(.75 * a + .25 * b) for a, b in zip(bytes.fromhex(peak[1:]), background))
+            self.assertEqual(facet, "#" + expected.hex())
             self.assertNotEqual(previous, (peak, laurel))
             previous = (peak, laurel)
 
