@@ -1,6 +1,6 @@
 # Credits and licenses
 
-The project license applies to the original desktop integration, installer, and Aegean, Blue Hour, Ember and temple artwork. The SVG originals are in `artwork/`. The following components retain their upstream licenses.
+The project license applies to the original desktop integration, installer, and Aegean, Blue Hour, Ember and laurel-and-peak artwork. The SVG originals are in `artwork/`. The following components retain their upstream licenses.
 
 | Component | Source and notice |
 | --- | --- |

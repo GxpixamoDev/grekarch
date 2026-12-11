@@ -25,7 +25,7 @@ class Plugin:
     def on_install(self, installation):
         target = Path(installation.target)
         if target == Path("/") or not target.is_mount():
-            raise RuntimeError("GrekArch needs a separately mounted installation target")
+            raise RuntimeError("GreakArch needs a separately mounted installation target")
         dest = target / "usr/local/share/grekarch"
         dest.mkdir(parents=True, exist_ok=True)
         # Only project files from the verified release go in the shared desktop source.

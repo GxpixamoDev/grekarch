@@ -1,4 +1,4 @@
-"""GrekArch power plans and on-demand maintenance for the current desktop."""
+"""GreakArch power plans and on-demand maintenance for the current desktop."""
 import argparse
 import errno
 import fcntl

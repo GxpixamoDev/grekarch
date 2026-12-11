@@ -1,4 +1,4 @@
-# Publishing a GrekArch release
+# Publishing a GreakArch release
 
 Build the archive and HTTPS installer from a clean, committed checkout. Use the repository slug and a new version tag. For example, if the tag is `v1.0.0`:
 
@@ -7,7 +7,7 @@ repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 version=v1.0.0
 ./tools/build-release "$repo" "$version" dist/release
 gh release create "$version" --target "$(git rev-parse HEAD)" --title "$version" \
-  --notes "GrekArch live ISO installer and desktop dotfiles." \
+  --notes "GreakArch live ISO installer and desktop dotfiles." \
   dist/release/grekarch.tar.gz dist/release/grekarch.tar.gz.sha256 dist/release/install
 ```
 

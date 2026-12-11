@@ -34,19 +34,7 @@ install -d -m2750 -o "$user" -g greeter /var/lib/dotfiles-greeter/theme
 run_user touch "$home/.config/hypr/sync-greeter"
 run_user "$greeter/theme.py" publish --theme-dir "$home/.config/themes/current"
 install -m644 "$root/extras/greetd/config.toml" /etc/greetd/config.toml
-# Keep the upstream Arch identity for package tools and identify the installed desktop variant.
-python - <<'BRAND'
-from pathlib import Path
-source = Path("/usr/lib/os-release").read_text().splitlines()
-keys = {"PRETTY_NAME", "VARIANT", "VARIANT_ID"}
-lines = [line for line in source if line.partition("=")[0] not in keys]
-lines += ['PRETTY_NAME="GrekArch Linux"', 'VARIANT="GrekArch"', 'VARIANT_ID=grekarch']
-path = Path("/etc/os-release")
-temp = path.with_name(".os-release.grekarch")
-temp.write_text("\n".join(lines) + "\n")
-temp.chmod(0o644)
-temp.replace(path)
-BRAND
+"$root/installer/brand-system"
 # networkd drops privileges; allow its service group to read private interface definitions.
 if [[ -d /etc/systemd/network ]]; then
     chgrp systemd-network /etc/systemd/network

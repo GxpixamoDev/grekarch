@@ -1,6 +1,8 @@
-# GrekArch
+# GreakArch
 
-GrekArch is a Greek-themed Arch Linux desktop built around Hyprland. Its Aegean wallpaper sets the colors for window borders, Waybar, Rofi, Kitty and the lock screen. Blue Hour and Ember are also bundled.
+<img src="config/grekarch/emblem.svg" alt="GreakArch laurel and peak" width="128">
+
+GreakArch is a Greek-themed Arch Linux desktop built around Hyprland. Its Aegean wallpaper sets the colors for window borders, Waybar, Rofi, Kitty and the lock screen. Blue Hour and Ember are also bundled.
 
 ## Install
 
@@ -14,7 +16,7 @@ curl -fsSL https://grekarch.playhelium.click/install | sh
 
 The ArchHelix-style terminal installer asks for your account, region and storage layout. Choose an empty disk, unallocated space alongside another OS, a specific partition, or Arch's manual editor. The review shows what will be erased. For a guided installation, enter the displayed device path to confirm. Manual mode opens the archinstall editor, which also offers encryption and graphics driver choices.
 
-<img src="artwork/installer-preview.png" alt="The GrekArch terminal installer with the wallpaper gold, brown and ivory palette" width="720">
+<img src="artwork/installer-preview.png" alt="The GreakArch terminal installer with the wallpaper gold, brown and ivory palette" width="720">
 
 Its centered menus use arrow keys, Enter and Esc. The installer palette is warm brown, gold and ivory, taken from the original desktop wallpaper.
 
@@ -70,6 +72,8 @@ curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --restore
 
 4. Select **Hyprland** in your existing login manager. If you already use Hyprland, sign out and back in after saving your work.
 
+The full Arch install identifies itself as **GreakArch**. On an existing Arch installation, run `sudo ./installer/brand-system` from the checkout to apply the system name and icon.
+
 The installer copies editable files under `$XDG_CONFIG_HOME` (normally `~/.config`). You can remove the extracted folder afterward. It backs up each collision under `$XDG_STATE_HOME/hypr-desktop` (normally `~/.local/state/hypr-desktop`). If a component directory is itself a symlink, the installer saves the link as a unit and builds a private directory. Unrelated files in ordinary directories stay in place.
 
 Run `./install.sh --restore` from any copy of the release to undo the most recent installation for this config directory. It restores original files and symlinks, and retains displaced files in the backup's `after` directory. Package installations and preferences written by applications during a session are managed separately.
@@ -96,7 +100,7 @@ Open **Start → Optimize → Task Manager** for live CPU and memory use. Press 
 
 **Reclaim cached memory** asks the kernel to reclaim up to half of your user session's inactive file cache, capped at 256 MiB per request. The menu shows the observed change. This is most useful under memory pressure because applications can otherwise reuse the cache. **Trim SSD free space** runs the system's trim service on supported filesystems and may prompt for authentication.
 
-Open **Start → Setup / Settings**, or click the three dots in Waybar, for searchable settings. Every monitor starts with its preferred mode and automatic scaling. **Display → Display scale** lists the actual connectors and saves the chosen scale per display. Use `hypr/local.lua` in your config directory for keyboard layout, monitor positioning or other personal overrides. Hyprland loads it last.
+Open **Start → Setup / Settings**, or click the three dots in Waybar, for Settings. Use the arrow keys to browse categories, Tab to switch panes, or type to search every setting. Narrow terminals show one pane at a time. Every monitor starts with its preferred mode and automatic scaling. **Display → Display scale** lists the actual connectors and saves the chosen scale per display. Use `hypr/local.lua` in your config directory for keyboard layout, monitor positioning or other personal overrides. Hyprland loads it last.
 
 Waybar detects system batteries and follows the active network interface. A Bluetooth adapter can appear after login. With Tide Island installed, the island supplies the clock; otherwise Waybar displays it. For network controls, the desktop uses NetworkManager's `nmtui` when NetworkManager is running, iwd tools on iwd Wi-Fi, and network status tools on wired-only machines.
 

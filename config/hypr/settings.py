@@ -14,6 +14,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import performance
+from settings_view import SettingsView
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 DESKTOP = str(CONFIG / "hypr/desktop")
@@ -28,15 +29,6 @@ def json_output(*args):
     return json.loads(output(*args))
 
 
-ARCH_LOGO = (
-    "       /\\",
-    "      /  \\",
-    "     /    \\",
-    "    /      \\",
-    "   /   ,,   \\",
-    "  /   |  |   \\",
-    " /_-''    ''-_\\",
-)
 SEARCH_TERMS = {
     "Wi-Fi": "wireless network internet iwd impala",
     "Bluetooth": "headphones headset earbuds pair bluez bluetui",
@@ -118,122 +110,11 @@ def system_overview():
     ]
 
 
-class Settings:
+class Settings(SettingsView):
+    search = staticmethod(search_items)
+
     def __init__(self, screen):
-        self.screen = screen
-        self.message = ""
-        self.trail = []
-        self.catalog = []
-        self.system = system_overview()
-        self.logo = ARCH_LOGO if "arch" in self.system[0][1].lower() else (
-            "   ┌───────┐", "   │       │", "   │  >_   │", "   │       │", "   └───┬───┘", "       │", "     ──┴──",
-        )
-        curses.set_escdelay(35)
-        try:
-            curses.curs_set(0)
-        except curses.error:
-            pass
-        if curses.has_colors():
-            curses.use_default_colors()
-            # Kitty loads these ANSI colors from the wallpaper palette.
-            curses.init_pair(1, curses.COLOR_BLUE, -1)
-            curses.init_pair(2, curses.COLOR_MAGENTA, -1)
-            curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_BLUE)
-            curses.init_pair(4, curses.COLOR_RED, -1)
-            curses.init_pair(5, -1, curses.COLOR_BLACK)
-            curses.init_pair(6, curses.COLOR_BLUE, curses.COLOR_BLACK)
-            self.accent, self.secondary, self.highlight, self.notice, self.field, self.field_label = (
-                curses.color_pair(pair) for pair in range(1, 7)
-            )
-        else:
-            self.accent = curses.A_BOLD
-            self.secondary = curses.A_DIM
-            self.highlight = curses.A_REVERSE
-            self.notice = curses.A_BOLD
-            self.field = curses.A_NORMAL
-            self.field_label = curses.A_BOLD
-
-    def draw(self, rows, selected, query):
-        screen = self.screen
-        height, width = screen.getmaxyx()
-        left, content = 3, width - 6
-        row = 1
-        screen.erase()
-        if height >= 20 and width >= 58:
-            for index, (key, value) in enumerate(self.system):
-                screen.addstr(row + index, left, self.logo[index], self.accent | curses.A_BOLD)
-                screen.addstr(row + index, left + 17, f"{key:<8}", self.secondary | curses.A_BOLD)
-                screen.addnstr(row + index, left + 25, value, content - 25)
-            row += len(self.system) + 1
-
-        heading = "  ›  ".join(self.trail)
-        screen.addnstr(row, left, heading, content, self.accent | curses.A_BOLD)
-        row += 1
-        screen.addnstr(row, left, "─" * content, content, self.secondary)
-        row += 1
-        screen.addstr(row, left, " " * content, self.field)
-        screen.addstr(row, left, " Search  ", self.field_label | curses.A_BOLD)
-        if query:
-            screen.addnstr(row, left + 9, query[-(content - 11):] + "▏", content - 9, self.field)
-        else:
-            screen.addnstr(row, left + 9, "Type to find a setting…", content - 9, self.field | curses.A_DIM)
-        row += 2
-
-        visible = height - row - 2
-        first = min(max(0, selected - visible + 1), max(0, len(rows) - visible))
-        for index in range(first, min(first + visible, len(rows))):
-            label, _, section = rows[index]
-            active = index == selected
-            prefix = " › " if active else "   "
-            line = prefix + label
-            if section and len(line) + len(section) + 3 <= content:
-                line = line.ljust(content - len(section) - 1) + section
-            style = self.highlight | curses.A_BOLD if active else curses.A_NORMAL
-            screen.addnstr(row + index - first, left, line.ljust(content), content, style)
-        if not rows:
-            screen.addnstr(row, left, "No matching settings", content, curses.A_DIM)
-
-        screen.addnstr(height - 2, left, self.message, content, self.notice)
-        footer = "↑ ↓ Navigate   Enter Open   Esc Clear" if query else "↑ ↓ Navigate   Enter Open   Esc Back"
-        screen.addnstr(height - 1, left, footer, content, self.secondary)
-
-    def choose(self, items, selected, query):
-        current = [(label, action, "") for label, action in items]
-        local_labels = set(self.trail) | {label for label, _, _ in current}
-        choices = current + [item for item in self.catalog if item[0] not in local_labels]
-        while True:
-            height, width = self.screen.getmaxyx()
-            if height < 10 or width < 24:
-                self.screen.erase()
-                if width > 1:
-                    self.screen.addnstr(0, 0, "Enlarge terminal", width - 1)
-                if self.screen.get_wch() == "\x1b":
-                    return None, selected, query
-                continue
-            rows = search_items(query, choices) if query.strip() else current
-            selected = min(selected, max(0, len(rows) - 1))
-            self.draw(rows, selected, query)
-            key = self.screen.get_wch()
-            if key == "\x1b":
-                if not query:
-                    return None, selected, query
-                query, selected = "", 0
-            elif key == "\x15":
-                query, selected = "", 0
-            elif key in ("\x08", "\x7f", curses.KEY_BACKSPACE):
-                query, selected = query[:-1], 0
-            elif key in ("\n", "\r", curses.KEY_ENTER, curses.KEY_RIGHT) and rows:
-                return rows[selected][1], selected, query
-            elif key == curses.KEY_UP and rows:
-                selected = (selected - 1) % len(rows)
-            elif key == curses.KEY_DOWN and rows:
-                selected = (selected + 1) % len(rows)
-            elif key == curses.KEY_HOME:
-                selected = 0
-            elif key == curses.KEY_END and rows:
-                selected = len(rows) - 1
-            elif isinstance(key, str) and key.isprintable():
-                query, selected = query + key, 0
+        super().__init__(screen, system_overview())
 
     def menu(self, title, items):
         self.trail.append(title)
@@ -464,17 +345,11 @@ class Settings:
             ("Power and session", self.session_actions()),
             ("System and packages", system),
         ]
-        categories = [
+        sections.insert(0, ("Connectivity", [
             ("Wi-Fi", partial(self.launch, DESKTOP, "wifi")),
             ("Bluetooth", partial(self.launch, DESKTOP, "bluetooth")),
-            *((title, partial(self.menu, title, items)) for title, items in sections),
-        ]
-        self.catalog = [(label, action, "") for label, action in categories]
-        self.catalog.extend((label, action, title) for title, items in sections for label, action in items)
-        action = dict(categories + system).get(destination)
-        if action is not None:
-            self.perform(action)
-        self.menu("Settings", categories)
+        ]))
+        self.dashboard(sections, destination)
 
 
 if __name__ == "__main__":

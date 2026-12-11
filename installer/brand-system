@@ -1,0 +1,39 @@
+#!/usr/bin/python3 -I
+"""Apply the GreakArch display name and icon to an Arch installation."""
+import os
+from pathlib import Path
+import tempfile
+
+BRAND = {
+    "NAME": '"GreakArch"', "PRETTY_NAME": '"GreakArch"', "VARIANT": '"GreakArch"',
+    "VARIANT_ID": "grekarch", "LOGO": "greakarch",
+}
+
+
+def replace(path, contents):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_file() and path.read_bytes() == contents:
+        return
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(contents)
+        os.fchmod(tmp.fileno(), 0o644)
+    os.replace(tmp.name, path)
+
+
+def apply(root, emblem):
+    dest = root / "etc/os-release"
+    source = dest if dest.is_file() else root / "usr/lib/os-release"
+    lines = source.read_text().splitlines()
+    if not any(line in ('ID=arch', 'ID="arch"', "ID='arch'") for line in lines):
+        raise SystemExit("GreakArch system branding requires Arch Linux.")
+    lines = [line for line in lines if line.partition("=")[0] not in BRAND]
+    lines.extend(f"{key}={value}" for key, value in BRAND.items())
+    replace(root / "usr/local/share/icons/hicolor/scalable/apps/greakarch.svg", emblem.read_bytes())
+    replace(dest, ("\n".join(lines) + "\n").encode())
+
+
+if __name__ == "__main__":
+    if os.geteuid() != 0:
+        raise SystemExit("Run this installer as root to update /etc/os-release.")
+    apply(Path("/"), Path(__file__).resolve().parents[1] / "config/grekarch/emblem.svg")
+    print("Installed the GreakArch system name and icon.")

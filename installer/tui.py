@@ -59,7 +59,7 @@ def theme_colors():
 class Screen:
     def __init__(self, window, preview):
         self.win = window
-        self.brand = "G R E K A R C H" + ("   /   PREVIEW" if preview else "")
+        self.brand = "G R E A K A R C H" + ("   /   PREVIEW" if preview else "")
         self.text = curses.A_NORMAL
         self.accent = curses.A_BOLD
         self.muted = curses.A_DIM

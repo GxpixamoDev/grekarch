@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GrekArch live installer. All disk operations belong to Arch Linux archinstall."""
+"""GreakArch live installer. All disk operations belong to Arch Linux archinstall."""
 import argparse
 import curses
 import fcntl
@@ -84,7 +84,7 @@ def wizard(ui, preview, dry_run):
     while True:
         try:
             if stage == 0:
-                ui.notice("Set up GrekArch", "Install Arch Linux with the Aegean desktop. The new system will reuse the live ISO’s network settings." +
+                ui.notice("Set up GreakArch", "Install Arch Linux with the Aegean desktop. The new system will reuse the live ISO’s network settings." +
                           (" This preview uses a sample disk." if preview else " You will review storage before any disk changes."))
                 setup_network(ui, preview)
             elif stage == 1:
@@ -105,7 +105,7 @@ def wizard(ui, preview, dry_run):
                 plan = storage(ui, preview, preview or Path("/sys/firmware/efi").is_dir())
             else:
                 action = "Finish preview" if preview else ("Simulate installation" if dry_run else
-                          ("Install GrekArch" if plan.config else "Open Arch storage editor"))
+                          ("Install GreakArch" if plan.config else "Open Arch storage editor"))
                 details = [f"{user} @ {host}  |  {zone}", "Hyprland, wallpaper themes and ISO networking."]
                 if plan.disk:
                     details.append(disk_label(plan.disk))
@@ -117,7 +117,7 @@ def wizard(ui, preview, dry_run):
                     stage = 3
                     continue
                 if preview:
-                    ui.notice("Preview complete", "The live installer would now apply these settings and install the GrekArch desktop.")
+                    ui.notice("Preview complete", "The live installer would now apply these settings and install the GreakArch desktop.")
                     return
                 if plan.config and not dry_run:
                     device = plan.disk["path"]
@@ -125,7 +125,7 @@ def wizard(ui, preview, dry_run):
                     if answer != device:
                         continue
                 launch(ui, user, host, hashed, zone, mirrors, plan, dry_run)
-                ui.notice("Simulation complete" if dry_run else "GrekArch is installed",
+                ui.notice("Simulation complete" if dry_run else "GreakArch is installed",
                           "The Arch installer finished its dry run." if dry_run else
                           "Close the wizard, remove the installation medium and reboot. Sign in with the account you just created.")
                 return
@@ -155,9 +155,9 @@ def main():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            parser.error("Another GrekArch installer is running.")
+            parser.error("Another GreakArch installer is running.")
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        parser.error("Open GrekArch in an interactive terminal.")
+        parser.error("Open GreakArch in an interactive terminal.")
     from tui import Screen
     try:
         curses.wrapper(lambda window: wizard(Screen(window, args.preview), args.preview, args.arch_dry_run))

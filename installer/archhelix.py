@@ -53,7 +53,7 @@ def output(*args):
 
 
 def get_json(url, limit):
-    request = Request(url, headers={"User-Agent": "GrekArch/2"})
+    request = Request(url, headers={"User-Agent": "GreakArch/2"})
     with urlopen(request, timeout=5) as response:
         data = response.read(limit + 1)
     if len(data) > limit:
