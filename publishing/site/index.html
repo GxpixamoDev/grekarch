@@ -13,16 +13,16 @@
   <meta property="og:image:alt" content="The Village Square painting fills the selected card, with two neighboring wallpapers angled beside it.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://grekarch.playhelium.click/">
-  <link rel="icon" href="assets/greakarch.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/greakarch.svg?v=gold" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/outfit-latin-wght-normal.woff2" crossorigin>
-  <link rel="stylesheet" href="site.css">
-  <script src="site.js" defer></script>
+  <link rel="stylesheet" href="site.css?v=gold-gallery">
+  <script src="site.js?v=gold-gallery" defer></script>
   <title>GreakArch — Arch Linux in Aegean colors</title>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="mast">
-  <a class="brand" href="#top" aria-label="GreakArch home"><img src="assets/greakarch.svg" width="38" height="38" alt="">Greak<span>Arch</span></a>
+  <a class="brand" href="#top" aria-label="GreakArch home"><img src="assets/greakarch.svg?v=gold" width="38" height="38" alt="">Greak<span>Arch</span></a>
   <nav id="main-nav" aria-label="Main navigation"><a href="#desktop">Desktop</a><a href="#workflow">Workflow</a><a href="guide/">Docs</a><a href="https://github.com/GxpixamoDev/grekarch">GitHub</a></nav>
   <a class="button primary header-install" href="#install">Get GreakArch</a>
   <button id="mobile-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav" type="button"><span aria-hidden="true"></span></button>
@@ -92,10 +92,10 @@
     <noscript><p>For a fresh Arch installation or existing desktop, follow the installation guide above.</p></noscript>
   </section>
 </main>
-<footer><div class="shell footer-row"><a class="brand" href="#top"><img src="assets/greakarch.svg" width="31" height="31" alt="">GreakArch</a><div><a href="guide/">Documentation</a><a href="https://github.com/GxpixamoDev/grekarch">Source code</a><a href="https://github.com/GxpixamoDev/grekarch/blob/main/CREDITS.md">Credits</a><a href="https://github.com/GxpixamoDev/grekarch/issues">Issues</a></div></div></footer>
+<footer><div class="shell footer-row"><a class="brand" href="#top"><img src="assets/greakarch.svg?v=gold" width="31" height="31" alt="">GreakArch</a><div><a href="guide/">Documentation</a><a href="https://github.com/GxpixamoDev/grekarch">Source code</a><a href="https://github.com/GxpixamoDev/grekarch/blob/main/CREDITS.md">Credits</a><a href="https://github.com/GxpixamoDev/grekarch/issues">Issues</a></div></div></footer>
 <dialog id="viewer" aria-labelledby="viewer-title">
-  <div class="viewer-head"><h2 id="viewer-title">Desktop preview</h2><button type="button" id="close-viewer" aria-label="Close full preview">Close</button></div>
-  <img id="large-image" alt="">
+  <div class="viewer-head"><h2 id="viewer-title">Desktop preview</h2><a id="viewer-original">Open original</a><button type="button" id="close-viewer" aria-label="Close full preview">Close</button></div>
+  <div class="viewer-image"><img id="viewer-thumbnail" alt=""><img id="large-image" alt=""></div>
 </dialog>
 </body>
 </html>

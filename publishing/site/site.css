@@ -131,8 +131,12 @@ dialog { width: min(94vw,85rem); max-width: 94vw; max-height: 94dvh; padding: 1r
 dialog::backdrop { background: #000d; }
 .viewer-head { align-items: center; margin-bottom: .85rem; }
 .viewer-head h2 { font-size: 1.5rem; }
+.viewer-head a { margin-left: auto; color: var(--laurel); font-size: .92rem; }
 .viewer-head button { padding: .4rem .9rem; }
-dialog img { width: 100%; max-height: calc(90dvh - 4rem); object-fit: contain; }
+.viewer-image { display: grid; aspect-ratio: 16/9; max-height: calc(90dvh - 5rem); }
+.viewer-image img { grid-area: 1 / 1; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; }
+#large-image { opacity: 0; }
+#large-image.loaded { opacity: 1; }
 html:not(.enhanced) .reel-controls, html:not(.enhanced) .install-picker, html:not(.enhanced) #copy { display: none; }
 @media (max-width: 780px) {
   .mast { gap: .5rem; padding: .55rem 1rem; }
