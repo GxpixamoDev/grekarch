@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+prefix=$HOME/.local
+cli=$prefix/bin/instagram-cli
+if [[ ${1:-} == --install ]]; then
+    [[ $(id -u) != 0 ]] || { echo "Install Instagram CLI as your desktop user." >&2; exit 1; }
+    npm install --global --prefix "$prefix" --ignore-scripts --no-audit --no-fund @i7m/instagram-cli@2.2.0
+    # npm's global install can skip upstream's postinstall. Apply its two bundled fixes locally.
+    (cd "$prefix/lib/node_modules/@i7m/instagram-cli" && ./node_modules/.bin/patch-package --error-on-fail)
+    exec "$cli" config chat.colors true
+fi
+if [[ ! -x $cli ]]; then
+    cli=$(command -v instagram-cli || true)
+fi
+if [[ -z $cli ]]; then
+    exec kitty --hold "$0" --install
+fi
+choice=$(printf '%s\n' 'Chat' 'Feed' 'Stories' 'Notifications' 'Sign in' | rofi -dmenu -no-custom -p Instagram) || exit 0
+case $choice in
+    Chat) set -- chat ;;
+    Feed) set -- feed ;;
+    Stories) set -- stories ;;
+    Notifications) set -- notify ;;
+    'Sign in') set -- auth login ;;
+    *) exit 0 ;;
+esac
+# Ink draws with ANSI colors. Kitty reloads these slots whenever GrekArch changes wallpaper.
+exec kitty --class org.grekarch.Instagram --title 'Instagram CLI' --hold "$cli" "$@"

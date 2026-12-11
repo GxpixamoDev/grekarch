@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Instagram CLI
+Comment=Open Instagram chat, feed, or stories
+Icon=internet-chat
+Exec=sh -c "exec \"\${XDG_CONFIG_HOME:-\$HOME/.config}/grekarch/instagram\""
+Categories=Network;Chat;
+Terminal=false

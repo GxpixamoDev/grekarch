@@ -23,7 +23,7 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 THEMES = ROOT / "themes"
 CURRENT = THEMES / "current"
-DEFAULT = ROOT / "wallpapers/bundled/blue-hour.png"
+DEFAULT = ROOT / "wallpapers/bundled/aegean.png"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif"}
 

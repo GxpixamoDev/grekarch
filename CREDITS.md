@@ -1,6 +1,6 @@
 # Credits and licenses
 
-The project license applies to the original desktop integration, installer, and Blue Hour and Ember artwork. The SVG originals are in `artwork/`. The following components retain their upstream licenses.
+The project license applies to the original desktop integration, installer, and Aegean, Blue Hour, Ember and temple artwork. The SVG originals are in `artwork/`. The following components retain their upstream licenses.
 
 | Component | Source and notice |
 | --- | --- |
@@ -9,3 +9,5 @@ The project license applies to the original desktop integration, installer, and 
 | Cutefish Files appearance patch | [Upstream source at the patch revision](https://github.com/cutefishos/filemanager/tree/4a7c5c3acc2491bf43e40ef87ea8103a1009759d). [GPL license](licenses/Cutefish-filemanager.txt). |
 | Tide Island integration patch | [Upstream source at the patch revision](https://github.com/enhaoswen/Tide-island/tree/b8932f4a45ef1ab9b3d4b4807e37c010d457a334). [GPL license](licenses/Tide-island.txt). |
 | hyprlogin compatibility patch | [hyprlogin v0.4.0](https://github.com/AuthenticSm1les/hyprlogin/tree/v0.4.0). [BSD 3-Clause license](licenses/hyprlogin.txt). |
+
+The terminal installer retains the curses panels, network, account and storage selection code from the project owner’s [ArchHelix installer](https://archhelix.playhelium.click/). Arch Linux archinstall performs the operating-system installation. [Instagram CLI](https://github.com/supreme-gg-gg/instagram-cli) is installed from its npm distribution.

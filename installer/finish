@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# archinstall runs this inside the new system after creating its user and installing packages.
+set -euo pipefail
+umask 022
+user=${1:?missing desktop user}
+token=${2:?missing install identifier}
+[[ $user =~ ^[a-z_][a-z0-9_-]{0,31}$ && $token =~ ^[0-9a-f]{32}$ && $(id -u "$user") != 0 ]]
+root=/usr/local/share/grekarch
+greeter=/usr/local/lib/dotfiles-greeter
+home=$(getent passwd "$user" | cut -d: -f6)
+run_user() { runuser -u "$user" -- env HOME="$home" XDG_CONFIG_HOME="$home/.config" "$@"; }
+run_user "$root/install.sh" --apply
+run_user "$home/.config/grekarch/instagram" --install
+install -Dm644 "$root/installer/grekarch-instagram.desktop" /usr/local/share/applications/grekarch-instagram.desktop
+install -d -m755 "$greeter"
+"$root/installer/build-hyprlogin" "$greeter/hyprlogin"
+install -m755 "$root/extras/greetd/theme.py" "$greeter/"
+install -m644 "$root/extras/greetd/hyprland.lua" "$greeter/"
+install -m644 "$root/config/hypr/hyprlock.conf" "$greeter/layout.conf"
+install -m644 "$root/config/themes/starter/wallpaper" "$greeter/fallback.png"
+install -m644 "$root/config/grekarch/emblem.png" "$greeter/avatar.png"
+printf '%s\n' "$user" > "$greeter/login-user"
+chmod 644 "$greeter/login-user"
+install -d -m750 -o greeter -g greeter /var/cache/hyprlogin
+install -d -m755 /var/lib/dotfiles-greeter
+install -d -m2750 -o "$user" -g greeter /var/lib/dotfiles-greeter/theme
+run_user touch "$home/.config/hypr/sync-greeter"
+run_user "$greeter/theme.py" publish --theme-dir "$home/.config/themes/current"
+install -m644 "$root/extras/greetd/config.toml" /etc/greetd/config.toml
+# Keep the upstream Arch identity for package tools and identify the installed desktop variant.
+python - <<'BRAND'
+from pathlib import Path
+source = Path("/usr/lib/os-release").read_text().splitlines()
+keys = {"PRETTY_NAME", "VARIANT", "VARIANT_ID"}
+lines = [line for line in source if line.partition("=")[0] not in keys]
+lines += ['PRETTY_NAME="GrekArch Linux"', 'VARIANT="GrekArch"', 'VARIANT_ID=grekarch']
+path = Path("/etc/os-release")
+temp = path.with_name(".os-release.grekarch")
+temp.write_text("\n".join(lines) + "\n")
+temp.chmod(0o644)
+temp.replace(path)
+BRAND
+# networkd drops privileges; allow its service group to read private interface definitions.
+if [[ -d /etc/systemd/network ]]; then
+    chgrp systemd-network /etc/systemd/network
+    chmod 750 /etc/systemd/network
+    find /etc/systemd/network -maxdepth 1 -type f \( -name '*.network' -o -name '*.netdev' -o -name '*.link' \) -exec chgrp systemd-network {} + -exec chmod 640 {} +
+fi
+systemctl enable greetd.service bluetooth.service
+# Written last, so the wizard can distinguish a complete install from an early return.
+install -d /var/lib/grekarch
+printf '%s\n' "$token" > /var/lib/grekarch/installed

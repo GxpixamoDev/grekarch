@@ -1,6 +1,6 @@
 # Optional integrations
 
-The desktop installer only installs per-user configuration from `config/`. These extras are for people who also maintain the corresponding applications or boot configuration.
+The dotfiles-only installer applies per-user configuration from `config/`. The full ISO installer sets up the themed greetd and hyprlogin integration automatically. These extras are for people who also maintain the corresponding applications or boot configuration.
 
 - **Cutefish and Tide Island.** Use the source revisions linked in [the credits](../CREDITS.md). From the relevant upstream checkout, use `git apply --check /path/to/patch`, apply the patch and follow the upstream build instructions. The desktop discovers the resulting launchers on PATH. Both patches read the active wallpaper palette.
 - **GRUB.** Run `/path/to/extras/grub/build-theme` as your normal user in an empty output directory after installing the desktop. It exports the active wallpaper, menu and fonts into `grub-theme/`. It needs FFmpeg, fontconfig, DejaVu Sans and the GRUB font compiler. Follow your distribution's GRUB theme procedure to deploy the exported folder.

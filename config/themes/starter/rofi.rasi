@@ -1,9 +1,9 @@
 * {
-    canvas: #121921bb;
-    surface: #27323d;
-    edge: #495969;
-    foreground: #e7ecfa;
-    muted: #a5adc4;
-    accent: #7a9cff;
-    active: #27323d;
+    canvas: #121d21bb;
+    surface: #27383d;
+    edge: #496169;
+    foreground: #e7f5fa;
+    muted: #a5bcc4;
+    accent: #7adeff;
+    active: #27383d;
 }

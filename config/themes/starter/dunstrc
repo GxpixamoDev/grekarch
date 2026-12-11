@@ -6,7 +6,7 @@
     height = (0, 240)
     notification_limit = 4
     frame_width = 1
-    frame_color = "#495969"
+    frame_color = "#496169"
     corner_radius = 12
     gap_size = 8
     padding = 13
@@ -24,17 +24,17 @@
     mouse_right_click = close_all
 
 [urgency_low]
-    background = "#27323d"
-    foreground = "#a5adc4"
+    background = "#27383d"
+    foreground = "#a5bcc4"
     timeout = 4
 
 [urgency_normal]
-    background = "#27323d"
-    foreground = "#e7ecfa"
+    background = "#27383d"
+    foreground = "#e7f5fa"
     timeout = 7
 
 [urgency_critical]
-    background = "#121921"
-    foreground = "#e7ecfa"
-    frame_color = "#fac591"
+    background = "#121d21"
+    foreground = "#e7f5fa"
+    frame_color = "#e091fa"
     timeout = 0

@@ -1,14 +1,36 @@
-# Grekarch
+# GrekArch
 
-An Omarchy-inspired Hyprland desktop for Linux laptops and workstations. The wallpaper supplies the accent for window borders, the rounded Waybar, Rofi, Kitty and the lock screen. Two original backgrounds are included, Blue Hour and Ember.
-
-<img src="artwork/desktop-preview.png" alt="Start menu and Waybar on the Blue Hour desktop" width="560">
+GrekArch is a Greek-themed Arch Linux desktop built around Hyprland. Its Aegean wallpaper sets the colors for window borders, Waybar, Rofi, Kitty and the lock screen. Blue Hour and Ember are also bundled.
 
 ## Install
 
-Use a normal desktop account with **Hyprland 0.57 or newer**, a working Wayland graphics driver, systemd and Python 3.11 or newer. Arch Linux with Hyprland 0.57.2 is the tested environment. Other Linux distributions can use the same configuration when they provide compatible packages. Choose your distribution's installation instructions for Hyprland. [Hyprland installation guide](https://wiki.hypr.land/0.57.0/getting-started/installation/)
+### Install a new Arch system
 
-### Install with curl
+Boot the [official x86_64 Arch Linux ISO](https://archlinux.org/download/), connect it to the internet and run this on the local console as the live ISO's root user.
+
+```sh
+curl -fsSL https://grekarch.playhelium.click/install | sh
+```
+
+The ArchHelix-style terminal installer asks for your account, region and storage layout. Choose an empty disk, unallocated space alongside another OS, a specific partition, or Arch's manual editor. The review shows what will be erased. For a guided installation, enter the displayed device path to confirm. Manual mode opens the archinstall editor, which also offers encryption and graphics driver choices.
+
+<img src="artwork/installer-preview.png" alt="The GrekArch terminal installer with the wallpaper gold, brown and ivory palette" width="720">
+
+Its centered menus use arrow keys, Enter and Esc. The installer palette is warm brown, gold and ivory, taken from the original desktop wallpaper.
+
+The installer uses the current ISO connection, installs the [desktop packages](packages/desktop-arch.txt) and applies the release's dotfiles to the new account before reboot. It carries iwd, networkd and NetworkManager profiles directly to the new system. An enterprise network that refers to separate certificate or key files also needs those files at their configured paths. The target uses greetd with a wallpaper-themed hyprlogin. Waybar, the Aegean wallpaper, the recorder, Chromium, LazyVim, Fastfetch, cliamp and Instagram CLI are set up for the first login. Cutefish and Tide Island have optional source integrations under [extras](extras/README.md). The default file manager is Thunar, and Waybar includes a clock.
+
+Try the same terminal wizard using an example disk and network. This preview works without root or a graphical session.
+
+```sh
+curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --preview
+```
+
+On the live ISO, use `--arch-dry-run` to pass the selected configuration to archinstall's simulator. It requires internet access to Arch mirrors, GitHub and npm. Use a current ISO with archinstall 4.5. Package caches, installed applications and updates need additional space beyond the storage screen's minimum.
+
+### Install only the dotfiles on an existing desktop
+
+Use a normal desktop account with **Hyprland 0.57 or newer**, a working Wayland graphics driver, systemd and Python 3.11 or newer. Arch Linux with Hyprland 0.57.2 is the tested environment. Other Linux distributions can use the same configuration when they provide compatible packages. Choose your distribution's installation instructions for Hyprland. [Hyprland installation guide](https://wiki.hypr.land/0.57.0/getting-started/installation/)
 
 After installing the desktop dependencies, run this from your own desktop account.
 
@@ -53,6 +75,8 @@ The installer copies editable files under `$XDG_CONFIG_HOME` (normally `~/.confi
 Run `./install.sh --restore` from any copy of the release to undo the most recent installation for this config directory. It restores original files and symlinks, and retains displaced files in the backup's `after` directory. Package installations and preferences written by applications during a session are managed separately.
 
 ## First session
+
+Open **Start → Instagram**, select **Sign in** and enter your Instagram details in the app. The launcher opens the unofficial client in a themed Kitty window. To use the same client from a shell, run `~/.local/bin/instagram-cli chat` or `~/.local/bin/instagram-cli feed`. The ISO installation sets it up automatically. For a dotfiles-only installation, select Instagram in Start to install it, or run `~/.config/grekarch/instagram --install` with Node.js 22+ and npm available.
 
 | Shortcut | Action |
 | --- | --- |

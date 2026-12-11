@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Build the BSD-licensed greeter from the revision supported by the compatibility patch.
+set -euo pipefail
+out=$(realpath -m -- "${1:?output binary required}")
+here=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+curl -qfsSL --proto '=https' --proto-redir '=https' --retry 2 \
+    https://codeload.github.com/AuthenticSm1les/hyprlogin/tar.gz/dad9b70be8eda272c0f1491d4f44d722e7fb2235 -o source.tar.gz
+printf '%s  source.tar.gz\n' 56de9059fa6a57694cbc54a78de965ce824e296fe2d683f7632f38125a1875ba | sha256sum -c --status
+mkdir src
+tar -xzf source.tar.gz --strip-components=1 -C src
+patch -s -d src -p1 < "$here/../extras/greetd/hyprgraphics-0.8.patch"
+cmake -G Ninja -S src -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+install -Dm755 build/hyprlogin "$out"

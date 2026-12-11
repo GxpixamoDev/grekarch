@@ -77,7 +77,7 @@ general:exit_command = hyprctl eval 'hl.dispatch(hl.dsp.exit())'
     text = layout.read_text()
     text = re.sub(r"(?m)^source = .*\n", "", text)
     text = text.replace("$XDG_CONFIG_HOME/themes/current/wallpaper", str(wallpaper))
-    text = text.replace("$HOME/.config/hypr/avatar.png", str(avatar))
+    text = text.replace("$XDG_CONFIG_HOME/grekarch/emblem.png", str(avatar)).replace("$HOME/.config/hypr/avatar.png", str(avatar))
     text = text.replace("text = $USER", "text = $GREETD_USER")
     text = text.replace("placeholder_text = Enter password", "placeholder_text = Enter password\n    placeholder_text_username = Enter username")
     text = text.replace("$PAMFAIL$FPRINTFAIL", "$FAIL")
