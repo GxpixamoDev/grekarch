@@ -45,12 +45,19 @@ function bindPicker(name, update) {
 bindPicker("mode", showMode);
 
 const viewer = byId("viewer");
+const largeImage = byId("large-image");
+const thumbnails = new Map(Array.from(document.querySelectorAll(".preview-card"), card => [card.href, card.querySelector("img").src]));
+largeImage.addEventListener("load", () => largeImage.classList.add("loaded"));
 for (const link of document.querySelectorAll("[data-preview]")) {
   link.addEventListener("click", event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !viewer.showModal) return;
     event.preventDefault();
-    byId("large-image").src = link.href;
-    byId("large-image").alt = link.dataset.alt;
+    byId("viewer-original").href = link.href;
+    byId("viewer-thumbnail").src = thumbnails.get(link.href) || link.href;
+    largeImage.alt = link.dataset.alt;
+    largeImage.classList.remove("loaded");
+    largeImage.src = link.href;
+    if (largeImage.complete && largeImage.naturalWidth > 0) largeImage.classList.add("loaded");
     byId("viewer-title").textContent = link.dataset.title;
     viewer.showModal();
   });
