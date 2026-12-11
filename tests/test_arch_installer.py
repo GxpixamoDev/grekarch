@@ -1,5 +1,5 @@
 """Storage, release staging and GUI-independent live installation regressions."""
-import os
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "installer"))
 import archhelix
 import arch_plugin
+import tui
 
 
 class Selection:
@@ -47,6 +48,20 @@ class ArchInstallation(unittest.TestCase):
         self.assertFalse(archhelix.eligible(disk))
         with patch.object(archhelix, "disks", return_value=[]), self.assertRaises(archhelix.Problem):
             archhelix.validate_selection(targets[2])
+
+    def test_wallpaper_console_palette(self):
+        palette = json.loads((ROOT / "installer/palette.json").read_text())
+        values = [int(palette[key][1:], 16) for key in ("background", "accent", "foreground", "muted")]
+        with patch.object(tui.curses, "COLORS", 1 << 24, create=True):
+            self.assertEqual(tui.theme_colors(), values)
+        with (patch.object(tui.curses, "COLORS", 8, create=True),
+              patch.object(tui.curses, "can_change_color", return_value=True),
+              patch.object(tui.curses, "tigetstr", return_value=b"reset"),
+              patch.object(tui.curses, "init_color") as set_slot):
+            slots = tui.theme_colors()
+            self.assertEqual(len(set(slots)), 4)
+            for call, color in zip(set_slot.call_args_list, values, strict=True):
+                self.assertEqual(call.args[1:], tuple((v * 1000 + 254) // 255 for v in color.to_bytes(3, "big")))
 
     def test_network_profile_permissions(self):
         with tempfile.TemporaryDirectory() as work:
