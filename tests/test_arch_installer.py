@@ -1,5 +1,8 @@
 """Storage, release staging and GUI-independent live installation regressions."""
 import json
+import os
+import shutil
+import time
 from pathlib import Path
 import subprocess
 import sys
@@ -62,6 +65,23 @@ class ArchInstallation(unittest.TestCase):
             self.assertEqual(len(set(slots)), 4)
             for call, color in zip(set_slot.call_args_list, values, strict=True):
                 self.assertEqual(call.args[1:], tuple((v * 1000 + 254) // 255 for v in color.to_bytes(3, "big")))
+
+    @unittest.skipUnless(shutil.which("gio"), "GIO desktop launcher required")
+    def test_instagram_desktop_launcher(self):
+        with tempfile.TemporaryDirectory(prefix="grekarch launcher ") as work:
+            home = Path(work)
+            config = home / "custom config"
+            command = config / "grekarch/instagram"
+            command.parent.mkdir(parents=True)
+            command.write_text('#!/bin/sh\ntouch "$HOME/opened"\n')
+            command.chmod(0o755)
+            subprocess.run(["gio", "launch", str(ROOT / "installer/grekarch-instagram.desktop")],
+                           env={**os.environ, "HOME": work, "XDG_CONFIG_HOME": str(config)}, check=True)
+            for _ in range(40):
+                if (home / "opened").exists():
+                    break
+                time.sleep(0.05)
+            self.assertTrue((home / "opened").is_file())
 
     def test_network_profile_permissions(self):
         with tempfile.TemporaryDirectory() as work:
