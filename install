@@ -1,33 +1,37 @@
 #!/bin/sh
-# Grekarch Hyprland dotfiles. Run as your desktop user.
+# GrekArch desktop and official Arch live ISO installer.
 set -eu
 
 install_grekarch() {
-    if [ "$#" -eq 0 ]; then set -- --apply; fi
+    if [ "$#" -eq 0 ]; then
+        if [ "$(id -u)" = 0 ] && [ -d /run/archiso ]; then set -- --arch; else set -- --apply; fi
+    fi
     if [ "$#" -ne 1 ]; then
-        printf '%s\n' 'Usage: sh install [--apply|--dry-run|--check|--restore]' >&2
+        printf '%s\n' 'Usage: sh install [--apply|--dry-run|--check|--restore|--preview|--arch|--arch-dry-run]' >&2
         return 2
     fi
     case "$1" in
-        --apply|--dry-run|--check|--restore) ;;
+        --preview) ;;
+        --arch|--arch-dry-run)
+            if [ "$(id -u)" != 0 ] || [ ! -d /run/archiso ] || [ "$(uname -m)" != x86_64 ]; then
+                echo 'Boot the official Arch Linux x86_64 live ISO and run this as root.' >&2
+                return 1
+            fi ;;
+        --apply|--dry-run|--check|--restore)
+            if [ "$(id -u)" = 0 ]; then echo 'Run the desktop installer as your desktop user.' >&2; return 1; fi ;;
         *) printf 'Unknown option: %s\n' "$1" >&2; return 2 ;;
     esac
     if [ "$(uname -s)" != Linux ] || ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
-        printf '%s\n' 'Grekarch requires Linux and Python 3.11 or newer.' >&2
+        printf '%s\n' 'GrekArch requires Linux and Python 3.11 or newer.' >&2
         return 1
     fi
-    if [ "$(id -u)" = 0 ]; then
-        printf '%s\n' 'Run this command as your desktop user.' >&2
-        return 1
-    fi
-
-    archive_url='https://github.com/GxpixamoDev/grekarch/releases/download/v1.0.0/grekarch.tar.gz'
-    archive_sha256='9d26efd6bd88bd44b21da1e68400e4301c96ffe60372df8489e75e55ceb592e8'
+    archive_url='https://github.com/GxpixamoDev/grekarch/releases/download/v2.0.0/grekarch.tar.gz'
+    archive_sha256='755b392bdb3e7cfcded20eea1c578afc939f6ef87f5bcae6fa19b16fc2cad444'
     umask 077
     work=$(mktemp -d)
     trap 'rm -rf -- "$work"' EXIT
     trap 'exit 1' HUP INT TERM
-    printf '%s\n' 'Downloading Grekarch v1.0.0…' >&2
+    printf '%s\n' 'Downloading GrekArch v2.0.0…' >&2
     curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
         --retry 2 --connect-timeout 15 --output "$work/dotfiles.tar.gz" "$archive_url"
     if ! (cd "$work" && printf '%s  dotfiles.tar.gz\n' "$archive_sha256" | sha256sum --check --status); then
@@ -35,7 +39,10 @@ install_grekarch() {
         return 1
     fi
     tar -xzf "$work/dotfiles.tar.gz" -C "$work" --no-same-owner
-    "$work/grekarch/install.sh" "$1"
+    case "$1" in
+        --arch|--arch-dry-run|--preview) "$work/grekarch/installer/live" "$1" </dev/tty ;;
+        *) "$work/grekarch/install.sh" "$1" ;;
+    esac
 }
 
 # Keep the invocation last so an interrupted download cannot run a partial installer.
