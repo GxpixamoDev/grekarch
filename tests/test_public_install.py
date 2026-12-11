@@ -35,6 +35,25 @@ class Installation(unittest.TestCase):
     def install(self, action):
         return self.command(REPO / "install.sh", action)
 
+    def test_wallpaper_menu_opens_the_collection_in_files(self):
+        self.install("--apply")
+        commands = self.runtime / "bin"
+        commands.mkdir()
+        for name, body in {
+            "rofi": "awk '/^Open wallpaper folder$/ { print NR - 1 }'",
+            "cutefish-filemanager": 'printf "%s\\n" "$@"',
+        }.items():
+            script = commands / name
+            script.write_text("#!/bin/sh\n" + body + "\n")
+            script.chmod(0o755)
+        self.env["PATH"] = str(commands) + os.pathsep + self.env["PATH"]
+        current = self.config / "themes/current/wallpaper"
+        before = current.resolve()
+        folder = self.command(self.config / "hypr/wallpaper", "--menu").strip()
+        self.assertEqual(folder, str(self.config / "wallpapers"))
+        self.assertTrue((Path(folder) / "bundled").is_dir())
+        self.assertEqual(current.resolve(), before)
+
     def test_start_learn_prefers_the_docs_host_and_falls_back_to_the_guide(self):
         self.install("--apply")
         commands = self.runtime / "bin"
@@ -117,7 +136,7 @@ class Installation(unittest.TestCase):
         css.write_text(palette.replace(definition, ""))  # Simulate an older cached theme.
         self.command(hypr / "wallpaper", "--prepare", selected)
         self.assertEqual(css.read_text(), palette)
-        self.assertTrue((self.config / "waybar/greakarch-symbolic.svg").samefile(self.config / "grekarch/emblem.svg"))
+        self.assertTrue((self.config / "waybar/greakarch-symbolic.svg").samefile(self.config / "grekarch/emblem-16.svg"))
         self.assertIn("Already installed", self.install("--apply"))
         self.assertEqual(selected, (self.config / "themes/current/wallpaper").resolve())
         (self.config / "kitty/kitty.conf").write_text("post-install edit")

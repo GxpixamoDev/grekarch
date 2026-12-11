@@ -334,6 +334,12 @@ def refresh_apps():
     report(["dunstctl", "reload", str(dunst if dunst.is_file() else CONFIG / "dunst/dunstrc")])
 
 
+def open_collection_folder():
+    folder = ROOT / "wallpapers"
+    folder.mkdir(exist_ok=True)
+    sp.Popen([str(ROOT / "hypr/control"), "files", str(folder)], start_new_session=True)
+
+
 def collection():
     return sorted(
         {path.resolve() for folder in (ROOT / "wallpapers/custom", ROOT / "wallpapers/bundled")
@@ -421,12 +427,15 @@ def main():
         return
     if args.menu:
         images = collection()
-        choices = [path.stem for path in images] + ["Import image by path…"]
+        choices = [path.stem for path in images] + ["Import image by path…", "Open wallpaper folder"]
         result = sp.run(["rofi", "-dmenu", "-no-custom", "-format", "i", "-p", "Wallpaper"],
                         input="\n".join(choices), stdout=sp.PIPE, text=True)
         if result.returncode:
             return
         index = int(result.stdout)
+        if index == len(images) + 1:
+            open_collection_folder()
+            return
         if index == len(images):
             result = sp.run(["rofi", "-dmenu", "-p", "Image path"], input="", stdout=sp.PIPE, text=True)
             if result.returncode or not result.stdout.strip():

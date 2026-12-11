@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <title>GreakArch crowned peak</title>
+  <path fill="#c89822" d="M8 4 14 13.5 10 12C10 10.4 9.2 9 8 9S6 10.4 6 12L2 13.5Z"/>
+  <path class="warning" fill="#8d6410" d="M8 4 14 13.5 10 12C10 10.4 9.2 9 8 9L9 7Z"/>
+  <path class="success" fill="#ffdf7e" d="M3 2.5C5 2.5 6 3.5 6 5 4.2 5 3.2 4 3 2.5ZM3.5 5.5C5 5 6 5.2 7.2 6.2 5.7 7 4.4 6.8 3.5 5.5Z"/>
+  <path class="success" fill="#ffdf7e" d="M12 1C12.4 2.8 11.5 4 10 4.5 9.8 2.8 10.5 1.8 12 1ZM12.5 4.5C11.8 6 10.4 6.7 8.8 6 9.6 4.7 11 4.1 12.5 4.5Z"/>
+</svg>

@@ -154,6 +154,7 @@ trash.addEventListener("click", () => {
   send("trash", index);
 });
 document.querySelector("#close").addEventListener("click", () => send("close"));
+document.querySelector("#open-folder").addEventListener("click", () => send("open-folder"));
 document.querySelector("#browse").addEventListener("click", () => send("browse"));
 
 document.addEventListener("keydown", (event) => {

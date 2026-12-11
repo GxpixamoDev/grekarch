@@ -233,6 +233,13 @@ class WallpaperPicker(Gtk.Application):
                 self.trash(index)
         elif action == "browse":
             self.browse()
+        elif action == "open-folder":
+            try:
+                library["open_collection_folder"]()
+            except OSError as error:
+                self.evaluate(f"showStatus({json.dumps(str(error))})")
+            else:
+                self.hide()
 
     def trash(self, index):
         self.trash_pending = True

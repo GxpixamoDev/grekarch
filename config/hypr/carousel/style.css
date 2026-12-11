@@ -39,12 +39,14 @@ body::before {
 
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   height: 100%;
   padding: clamp(16px, 3.4vh, 34px) clamp(22px, 4.2vw, 76px);
 }
 
 header, footer { display: flex; align-items: center; justify-content: space-between; }
+.header-actions { display: flex; align-items: center; gap: 8px; }
 h1 {
   margin: 0;
   letter-spacing: -0.05em;
@@ -65,7 +67,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .gallery { display: grid; place-items: center; min-height: 0; }
 .stage {
   position: relative;
-  width: min(100vw, 105rem);
+  width: min(100%, 105rem);
   height: calc(var(--card-width) / 1.5);
   perspective: clamp(760px, 96vw, 1850px);
   perspective-origin: 50% 50%;
@@ -165,6 +167,12 @@ kbd {
 @media (max-width: 850px) {
   :root { --card-width: min(65vw, 96vh); }
   .keys { display: none; }
+}
+@media (max-width: 420px) {
+  header h1 { font-size: 22px; }
+  .header-actions .browse { padding-inline: 9px; font-size: 13px; }
+  footer { flex-wrap: wrap; gap: 8px; }
+  .apply { margin-inline-start: auto; }
 }
 @media (max-height: 560px) {
   :root { --card-width: min(55vw, 76vh); }
