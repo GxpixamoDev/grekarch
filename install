@@ -25,13 +25,13 @@ install_grekarch() {
         printf '%s\n' 'GreakArch requires Linux and Python 3.11 or newer.' >&2
         return 1
     fi
-    archive_url='https://github.com/GxpixamoDev/grekarch/releases/download/v2.2.6/grekarch.tar.gz'
-    archive_sha256='6d8e3ecfe7a1eff65e76ee6d4ae4c690d0a1a89a4ad89d4183549e8d495cb81f'
+    archive_url='https://github.com/GxpixamoDev/grekarch/releases/download/v2.2.7/grekarch.tar.gz'
+    archive_sha256='9d01fd41b810e7d68fab5ae12b691cd46d875e25cd28a3ce2a46767ac502d1b1'
     umask 077
     work=$(mktemp -d)
     trap 'rm -rf -- "$work"' EXIT
     trap 'exit 1' HUP INT TERM
-    printf '%s\n' 'Downloading GreakArch v2.2.6…' >&2
+    printf '%s\n' 'Downloading GreakArch v2.2.7…' >&2
     curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
         --retry 2 --connect-timeout 15 --output "$work/dotfiles.tar.gz" "$archive_url"
     if ! (cd "$work" && printf '%s  dotfiles.tar.gz\n' "$archive_sha256" | sha256sum --check --status); then
