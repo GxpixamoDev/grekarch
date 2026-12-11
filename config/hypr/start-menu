@@ -14,12 +14,18 @@ menu_font=$(fc-match -f "%{family}" "JetBrainsMono Nerd Font" 2>/dev/null || tru
 
 choose() {
     local title=$1
+    local menu_theme=$theme
+    if [[ $title == Go ]]; then
+        GREAKARCH_START_LOGO=$("$source_dir/../rofi/start-logo")
+        export GREAKARCH_START_LOGO
+        menu_theme=$source_dir/../rofi/start-home.rasi
+    fi
     shift
     local item
     for item in "$@"; do
         [[ $menu_font == *Nerd* ]] || item=${item#*  }
         printf '%s\n' "$item"
-    done | rofi -dmenu -sync -no-custom -format i -p "$title…" -theme "$theme"
+    done | rofi -dmenu -sync -no-custom -format i -p "$title…" -theme "$menu_theme"
 }
 
 while choice=$(choose Go '󰀻  Apps' '󰓅  Optimize' '  Power' '󱓞  Trigger' '  Style' '  Setup / Settings' \

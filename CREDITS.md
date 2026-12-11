@@ -11,3 +11,5 @@ The project license applies to the original desktop integration, installer, and 
 | hyprlogin compatibility patch | [hyprlogin v0.4.0](https://github.com/AuthenticSm1les/hyprlogin/tree/v0.4.0). [BSD 3-Clause license](licenses/hyprlogin.txt). |
 
 The terminal installer retains the curses panels, network, account and storage selection code from the project owner’s [ArchHelix installer](https://archhelix.playhelium.click/). [cliamp](https://github.com/bjarneo/cliamp/releases/tag/v2.5.0) is installed from its upstream release. Arch Linux archinstall performs the operating-system installation. [Instagram CLI](https://github.com/supreme-gg-gg/instagram-cli) is installed from its npm distribution.
+
+The website’s Athena cover is an AI-generated illustration. Its desktop gallery uses screenshots from an isolated GreakArch session with a demo profile. Instrument Serif and DM Sans are distributed under the SIL Open Font License with notices in [the site’s font directory](https://github.com/GxpixamoDev/grekarch/tree/main/publishing/site/assets/fonts). The GitHub mark is supplied by [Simple Icons](https://simpleicons.org/).

@@ -1,11 +1,14 @@
 """Portable installer and hardware regressions. Run with python3 -m unittest discover -s tests."""
+import json
 import os
 from pathlib import Path
+import re
 import runpy
 import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -31,6 +34,21 @@ class Installation(unittest.TestCase):
 
     def install(self, action):
         return self.command(REPO / "install.sh", action)
+
+    def test_start_logo_follows_waybar_when_the_wallpaper_changes(self):
+        self.install("--apply")
+        previous = None
+        for wallpaper in ("blue-hour", "ember"):
+            self.command(self.config / "hypr/wallpaper", "--prepare", self.config / f"wallpapers/bundled/{wallpaper}.png")
+            palette = (self.config / "themes/current/waybar.css").read_text()
+            colors = dict(re.findall(r"@define-color (\w+) (#[a-f0-9]{6});", palette))
+            path = Path(json.loads(self.command(self.config / "rofi/start-logo")))
+            svg = ET.parse(path).getroot()
+            peak = svg.find(".//*[@id='peak']")[0].get("fill")
+            laurel = svg.find(".//*[@id='laurel']").get("fill")
+            self.assertEqual((peak, laurel), (colors["accent"], colors["secondary"]))
+            self.assertNotEqual(previous, (peak, laurel))
+            previous = (peak, laurel)
 
     def test_preview_apply_update_restore(self):
         self.install("--dry-run")

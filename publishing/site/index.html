@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101a1f">
+  <meta name="description" content="Explore GreakArch, a Greek-inspired Arch Linux desktop with Hyprland, wallpaper-driven colors and a keyboard-first workspace. Preview the desktop and try the installer.">
+  <meta property="og:title" content="GreakArch — Arch Linux in Aegean colors">
+  <meta property="og:description" content="Explore the wallpapers, see the workspace and try the GreakArch installer.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://grekarch.playhelium.click/">
+  <meta property="og:image" content="https://grekarch.playhelium.click/assets/athena.webp">
+  <meta property="og:image:alt" content="A marble Athena overlooking the Aegean at dusk">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://grekarch.playhelium.click/">
+  <link rel="icon" href="assets/greakarch.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/instrument-serif-latin-400-normal.woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+  <title>GreakArch — Arch Linux in Aegean colors</title>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="shell navrow">
+    <a class="brand" href="#top" aria-label="GreakArch home"><img src="assets/greakarch.svg" width="38" height="38" alt="">GreakArch</a>
+    <nav aria-label="Main navigation"><a href="#desktop">Desktop</a><a href="#workflow">Workflow</a><a href="#install">Install</a></nav>
+    <a class="source-link" href="https://github.com/GxpixamoDev/grekarch"><span class="git-icon" aria-hidden="true"></span>GitHub</a>
+  </div>
+</header>
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <picture class="cover">
+      <source media="(max-width: 640px)" srcset="assets/athena-mobile.webp">
+      <img src="assets/athena.webp" width="1536" height="768" alt="" fetchpriority="high">
+    </picture>
+    <div class="shell hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow hero-label">The Hyprland desktop</p>
+        <h1 id="hero-title">Arch Linux in<br><em>Aegean colors.</em></h1>
+        <p class="lead">Greek-inspired artwork, a keyboard-first workspace, and a desktop that takes its colors from your wallpaper.</p>
+        <div class="hero-actions"><a class="button primary" href="#install"><span class="download-icon" aria-hidden="true"></span>Get GreakArch</a><a class="button outline" href="#desktop"><span class="grid-icon" aria-hidden="true"></span>Explore the desktop</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery section shell" id="desktop" aria-labelledby="gallery-title">
+    <div class="section-intro">
+      <div><p class="eyebrow">Desktop gallery</p><h2 id="gallery-title">One desktop, <em>three moods.</em></h2></div>
+      <p>Choose a bundled wallpaper to see its colors reach the terminal, window borders and crowned launcher.</p>
+    </div>
+    <div class="gallery-grid">
+      <figure class="screen">
+        <a id="full-preview" data-preview class="shot-link" href="assets/desktop-aegean.webp" aria-label="Open the full Aegean desktop preview">
+          <img id="desktop-image" src="assets/desktop-aegean.webp" alt="GreakArch desktop with the Aegean temple wallpaper and a themed Fastfetch terminal" width="1440" height="810" loading="lazy">
+          <span class="expand-icon" aria-hidden="true">⛶</span>
+        </a>
+        <figcaption aria-live="polite"><span id="shot-title">Aegean</span><span id="shot-caption">The Fastfetch terminal</span></figcaption>
+      </figure>
+      <fieldset class="theme-picker">
+        <legend>Choose a wallpaper</legend>
+        <label><input type="radio" name="wallpaper" value="aegean" checked><img src="assets/swatch-aegean.webp" width="80" height="54" alt=""><span>Aegean<small>Marble &amp; sea</small></span><i aria-hidden="true"></i></label>
+        <label><input type="radio" name="wallpaper" value="blue-hour"><img src="assets/swatch-blue-hour.webp" width="80" height="54" alt=""><span>Blue Hour<small>Alpine twilight</small></span><i aria-hidden="true"></i></label>
+        <label><input type="radio" name="wallpaper" value="ember"><img src="assets/swatch-ember.webp" width="80" height="54" alt=""><span>Ember<small>Warm evening light</small></span><i aria-hidden="true"></i></label>
+      </fieldset>
+    </div>
+    <noscript><p><a href="assets/desktop-blue-hour.webp">Blue Hour preview</a> · <a href="assets/desktop-ember.webp">Ember preview</a></p></noscript>
+  </section>
+
+  <section class="workflow" id="workflow" aria-labelledby="workflow-title">
+    <div class="shell workflow-grid">
+      <div><p class="eyebrow">Daily workflow</p><h2 id="workflow-title">A few keys<br> <em>go a long way.</em></h2><p class="section-text">Open a menu, rearrange a workspace or change the whole palette without leaving the keyboard.</p></div>
+      <div class="shortcuts">
+        <details open><summary><span>Open Start</span><span class="keys"><kbd>Super</kbd><kbd>Tab</kbd></span></summary><p>The crowned launcher keeps apps, power controls and searchable settings together. Click the same crown in Waybar to open it with a mouse. <a href="assets/start-menu.webp" data-preview data-title="GreakArch Start menu" data-alt="The peach and green GreakArch logo centered above the Ember Start menu">See the menu</a></p></details>
+        <details><summary><span>Change wallpaper</span><span class="keys"><kbd>Super</kbd><kbd>Ctrl</kbd><kbd>W</kbd></span></summary><p>Browse the collection or import an image. Its two accent colors repaint the mountain peak and laurel in both Waybar and Start.</p></details>
+        <details><summary><span>Move between workspaces</span><span class="keys"><kbd>Super</kbd><kbd>← / →</kbd></span></summary><p>Move left or right through your workspaces. Hold Ctrl as well to take the focused window with you, or add Shift to send it while you stay put.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="install section shell" id="install" aria-labelledby="install-title">
+    <div class="section-intro"><div><p class="eyebrow">Installation</p><h2 id="install-title">Make it <em>your desktop.</em></h2></div><a class="guide-link" href="https://github.com/GxpixamoDev/grekarch#install">Read the installation guide</a></div>
+    <div class="install-grid">
+      <div class="install-content">
+        <fieldset class="install-picker"><legend>Installation mode</legend><label><input type="radio" name="mode" value="preview" checked><span>Try the preview</span></label><label><input type="radio" name="mode" value="arch"><span>New Arch install</span></label><label><input type="radio" name="mode" value="dotfiles"><span>Existing desktop</span></label></fieldset>
+        <h3 id="install-heading">Try the installer first.</h3>
+        <p id="install-description">Run the terminal wizard on Linux as your regular user. Explore the account, region and storage screens with a sample disk.</p>
+        <div class="command"><code id="command">curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --preview</code><button id="copy" type="button" aria-label="Copy installer command"><span class="copy-icon" aria-hidden="true"></span><span id="copy-label" aria-live="polite">Copy</span></button></div>
+        <a class="secondary-link" href="https://github.com/GxpixamoDev/grekarch/releases">Release notes</a>
+      </div>
+      <figure class="installer-shot"><img src="assets/installer.png" loading="lazy" width="834" height="529" alt="GreakArch terminal installer showing the welcome screen and keyboard controls"><figcaption>The GreakArch terminal installer</figcaption></figure>
+    </div>
+    <noscript><p>For a fresh Arch installation or existing desktop, follow the installation guide above.</p></noscript>
+  </section>
+</main>
+<footer><div class="shell footer-row"><a class="brand" href="#top"><img src="assets/greakarch.svg" width="31" height="31" alt="">GreakArch</a><div><a href="https://github.com/GxpixamoDev/grekarch">Source code</a><a href="https://github.com/GxpixamoDev/grekarch/blob/main/CREDITS.md">Credits</a><a href="https://github.com/GxpixamoDev/grekarch/issues">Issues</a></div></div></footer>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div class="viewer-head"><h2 id="viewer-title">Aegean desktop preview</h2><button type="button" id="close-viewer" aria-label="Close full preview">Close</button></div>
+  <img id="large-image" alt="">
+</dialog>
+</body>
+</html>

@@ -1,2 +1,3 @@
 # A single space is the required context prefix for an empty line in unified diffs.
 *.patch -whitespace
+publishing/site export-ignore

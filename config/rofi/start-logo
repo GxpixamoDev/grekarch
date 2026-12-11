@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Return the Rofi string literal for the emblem painted with Waybar's palette."""
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def menu_logo():
+    emblem = ROOT / "grekarch/emblem.svg"
+    try:
+        sheet = (ROOT / "themes/current/waybar.css").read_text()
+        colors = dict(re.findall(r"@define-color\s+(\w+)\s+(#[0-9a-fA-F]{6})\s*;", sheet))
+        peak = colors["accent"]
+        crown = colors.get("secondary", colors["foreground"])
+        background = colors["background"]
+        # Match Waybar's mix(@accent, @background, 0.25) on the shaded facet.
+        shade = "#" + "".join(f"{round((3 * int(peak[i:i+2], 16) + int(background[i:i+2], 16)) / 4):02x}"
+                              for i in (1, 3, 5))
+        artwork = emblem.read_text().replace("url(#stone)", peak).replace("url(#gold)", crown)
+        artwork = artwork.replace('fill="#0c789f"', f'fill="{shade}"')
+        cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "grekarch"
+        cache.mkdir(parents=True, exist_ok=True)
+        icon = cache / "start-logo.svg"
+        if not icon.is_file() or icon.read_text() != artwork:
+            with tempfile.NamedTemporaryFile(mode="w", dir=cache, delete=False) as tmp:
+                tmp.write(artwork)
+            Path(tmp.name).replace(icon)
+        return icon
+    except (KeyError, OSError):
+        return emblem
+
+
+if __name__ == "__main__":
+    print(json.dumps(str(menu_logo()), ensure_ascii=False))

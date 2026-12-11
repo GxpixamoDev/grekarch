@@ -11,7 +11,7 @@ gh release create "$version" --target "$(git rev-parse HEAD)" --title "$version"
   dist/release/grekarch.tar.gz dist/release/grekarch.tar.gz.sha256 dist/release/install
 ```
 
-The release assets include the install script and its version-specific payload. Publish the exact generated `dist/release/install` at the root of the GitHub Pages branch (`gh-pages`), alongside `.nojekyll` and the site's `CNAME` file. Publish release assets first so the install endpoint always refers to an available archive. Use a new tag for each release.
+The release assets include the install script and its version-specific payload. Publish the exact generated `dist/release/install` at the root of the GitHub Pages branch (`gh-pages`), alongside `.nojekyll` and the site's `CNAME` file. The public homepage source is in `publishing/site/`. Copy its contents to the same branch root when publishing design or gallery updates. Publish release assets first so the install endpoint always refers to an available archive. Use a new tag for each release.
 
 GitHub Pages serves the extensionless file at `/install`. The custom domain is `grekarch.playhelium.click`. Its DNS-only CNAME at Cloudflare points to the repository owner's GitHub Pages hostname, `OWNER.github.io`. Once GitHub has issued the certificate, enable HTTPS enforcement in the repository's Pages settings. [GitHub Pages custom domains](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
 

@@ -1,0 +1,10 @@
+@import "start-menu.rasi"
+
+mainbox { children: [icon-brand, inputbar, listview]; }
+
+icon-brand {
+    expand: false;
+    filename: env(GREAKARCH_START_LOGO, "");
+    size: 56px;
+    horizontal-align: 0.5;
+}
