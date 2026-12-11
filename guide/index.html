@@ -21,8 +21,9 @@
     <h2 id="contents-title">On this page</h2>
     <ul><li class="level-2"><a href="#install">Install</a></li>
 <li class="level-3"><a href="#install-a-new-arch-system">Install a new Arch system</a></li>
-<li class="level-3"><a href="#install-only-the-dotfiles-on-an-existing-desktop">Install only the dotfiles on an existing desktop</a></li>
+<li class="level-3"><a href="#install-on-an-existing-desktop">Install on an existing desktop</a></li>
 <li class="level-3"><a href="#install-from-a-clone-or-archive">Install from a clone or archive</a></li>
+<li class="level-3"><a href="#update-your-dotfiles">Update your dotfiles</a></li>
 <li class="level-2"><a href="#first-session">First session</a></li>
 <li class="level-2"><a href="#optional-features">Optional features</a></li>
 <li class="level-2"><a href="#verification-and-credits">Verification and credits</a></li></ul>
@@ -40,20 +41,21 @@
 <p>The ArchHelix-style terminal installer asks for your account, region and storage layout. Choose an empty disk, unallocated space alongside another OS, a specific partition, or Arch&#x27;s manual editor. The review shows what will be erased. For a guided installation, enter the displayed device path to confirm. Manual mode opens the archinstall editor, which also offers encryption and graphics driver choices.</p>
 <img src="https://grekarch.playhelium.click/assets/installer.png" alt="The GreakArch terminal installer with the wallpaper gold, brown and ivory palette" width="720">
 <p>Its centered menus use arrow keys, Enter and Esc. The installer palette is warm brown, gold and ivory, taken from the original desktop wallpaper.</p>
-<p>The installer uses the current ISO connection, installs the <a href="https://github.com/GxpixamoDev/grekarch/blob/main/packages/desktop-arch.txt">desktop packages</a> and applies the release&#x27;s dotfiles to the new account before reboot. It carries iwd, networkd and NetworkManager profiles directly to the new system. An enterprise network that refers to separate certificate or key files also needs those files at their configured paths. The target uses greetd with a wallpaper-themed hyprlogin. Waybar, the Aegean wallpaper, the recorder, Chromium, LazyVim, Fastfetch, cliamp and Instagram CLI are set up for the first login. Cutefish and Tide Island have optional source integrations under <a href="https://github.com/GxpixamoDev/grekarch/blob/main/extras/README.md">extras</a>. The default file manager is Thunar, and Waybar includes a clock.</p>
+<p>The installer uses the current ISO connection, installs the <a href="https://github.com/GxpixamoDev/grekarch/blob/main/packages/desktop-arch.txt">desktop packages</a> and applies the release&#x27;s dotfiles to the new account before reboot. It carries iwd, networkd and NetworkManager profiles directly to the new system. An enterprise network that refers to separate certificate or key files also needs those files at their configured paths. The target uses greetd with a wallpaper-themed hyprlogin. The first session includes Waybar, the wallpaper picker, the recorder and OBS, LazyVim, Fastfetch, cliamp, Instagram CLI and Codex CLI. Chromium opens web links by default. The installer builds the themed Cutefish Files and Tide Island and installs Ark for archives. A GRUB installation also gets the GreakArch boot theme.</p>
 <p>Try the same terminal wizard using an example disk and network. This preview works without root or a graphical session.</p>
 <pre tabindex="0" aria-label="Shell commands"><code class="language-sh">curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --preview
 </code></pre>
 <p>On the live ISO, use <code>--arch-dry-run</code> to pass the selected configuration to archinstall&#x27;s simulator. It requires internet access to Arch mirrors, GitHub and npm. Use a current ISO with archinstall 4.5. Package caches, installed applications and updates need additional space beyond the storage screen&#x27;s minimum.</p>
-<h3 id="install-only-the-dotfiles-on-an-existing-desktop">Install only the dotfiles on an existing desktop</h3>
+<h3 id="install-on-an-existing-desktop">Install on an existing desktop</h3>
 <p>Use a normal desktop account with <strong>Hyprland 0.57 or newer</strong>, a working Wayland graphics driver, systemd and Python 3.11 or newer. Arch Linux with Hyprland 0.57.2 is the tested environment. Other Linux distributions can use the same configuration when they provide compatible packages. Choose your distribution&#x27;s installation instructions for Hyprland. <a href="https://wiki.hypr.land/0.57.0/getting-started/installation/">Hyprland installation guide</a></p>
-<p>After installing the desktop dependencies, run this from your own desktop account.</p>
+<p>On x86_64 Arch, run this from a terminal as your desktop user. Pacman updates the system and installs the desktop packages with sudo. The installer then builds the custom applications as your user, applies the dotfiles and sets the browser and file-manager defaults. Allow several minutes for the first build. On other Linux distributions this command applies the dotfiles and uses the dependencies you installed.</p>
 <pre tabindex="0" aria-label="Shell commands"><code class="language-sh">curl -fsSL https://grekarch.playhelium.click/install | sh
 </code></pre>
 <p>The script downloads a versioned release, checks its SHA-256 digest, and applies the same installer used by a clone. To preview the file changes or restore the latest installation, use one of these commands.</p>
 <pre tabindex="0" aria-label="Shell commands"><code class="language-sh">curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --dry-run
 curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --restore
 </code></pre>
+<p>Use <code>--apply</code> explicitly for a configuration-only installation on any supported desktop.</p>
 <h3 id="install-from-a-clone-or-archive">Install from a clone or archive</h3>
 <ol>
 <li><p>Clone the repository, or extract the release archive and open its directory.</p>
@@ -61,12 +63,12 @@ curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --restore
 cd grekarch
 </code></pre>
 </li>
-<li><p>Install the desktop dependencies. On Arch Linux, use the following command with an up-to-date package database.</p>
-<pre tabindex="0" aria-label="Shell commands"><code class="language-sh">sudo pacman -S --needed $(cat packages/arch.txt)
+<li><p>For the complete desktop on x86_64 Arch, run the following in your terminal.</p>
+<pre tabindex="0" aria-label="Shell commands"><code class="language-sh">./installer/desktop-install
 </code></pre>
 <p>On other distributions, install Hyprland, Wayland-capable Rofi, Kitty, Waybar, Dunst, libnotify, swaybg, GdkPixbuf, GLib, util-linux, procps, xdg-utils and a graphical file manager. A Nerd Font and Font Awesome supply icons. Without them, the menu and bar use text labels.</p>
 </li>
-<li><p>Check dependencies, preview which files will change, then install.</p>
+<li><p>For a configuration-only installation, check dependencies, preview the file changes, then apply.</p>
 <pre tabindex="0" aria-label="Shell commands"><code class="language-sh">./install.sh --check
 ./install.sh --dry-run
 ./install.sh --apply
@@ -78,8 +80,13 @@ cd grekarch
 <p>The full Arch install identifies itself as <strong>GreakArch</strong>. On an existing Arch installation, run <code>sudo ./installer/brand-system</code> from the checkout to apply the system name and icon.</p>
 <p>The installer copies editable files under <code>$XDG_CONFIG_HOME</code> (normally <code>~/.config</code>). You can remove the extracted folder afterward. It backs up each collision under <code>$XDG_STATE_HOME/hypr-desktop</code> (normally <code>~/.local/state/hypr-desktop</code>). If a component directory is itself a symlink, the installer saves the link as a unit and builds a private directory. Unrelated files in ordinary directories stay in place.</p>
 <p>Run <code>./install.sh --restore</code> from any copy of the release to undo the most recent installation for this config directory. It restores original files and symlinks, and retains displaced files in the backup&#x27;s <code>after</code> directory. Package installations and preferences written by applications during a session are managed separately.</p>
+<h3 id="update-your-dotfiles">Update your dotfiles</h3>
+<p>Open <strong>Settings → System and packages → Update GreakArch dotfiles</strong>, or search Settings for <strong>dotfiles</strong>. The updater downloads the latest stable release, verifies the archive and installs new or updated stock files. It lists customizations it keeps and backs up the files it replaces.</p>
+<p>From a terminal, run <code>~/.config/grekarch/updatedots.sh</code>. Add <code>--dry-run</code> to preview the changes. If your installation predates this setting, run the following once as your desktop user.</p>
+<pre tabindex="0" aria-label="Shell commands"><code class="language-sh">curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --update
+</code></pre>
 <h2 id="first-session">First session</h2>
-<p>Open <strong>Start → Instagram</strong>, select <strong>Sign in</strong> and enter your Instagram details in the app. The launcher opens the unofficial client in a themed Kitty window. To use the same client from a shell, run <code>~/.local/bin/instagram-cli chat</code> or <code>~/.local/bin/instagram-cli feed</code>. The ISO installation sets it up automatically. For a dotfiles-only installation, select Instagram in Start to install it, or run <code>~/.config/grekarch/instagram --install</code> with Node.js 22+ and npm available.</p>
+<p>Open <strong>Start → Instagram</strong>, select <strong>Sign in</strong> and enter your Instagram details in the app. The launcher opens the unofficial client in a themed Kitty window. To use the same client from a shell, run <code>~/.local/bin/instagram-cli chat</code> or <code>~/.local/bin/instagram-cli feed</code>. The full Arch desktop installation sets it up automatically. For a dotfiles-only installation, select Instagram in Start to install it, or run <code>~/.config/grekarch/instagram --install</code> with Node.js 22+ and npm available.</p>
 <table>
 <thead>
 <tr>
@@ -163,10 +170,12 @@ cd grekarch
 </tr>
 <tr>
 <td>File manager and island</td>
-<td>Cutefish, Thunar, Dolphin, Nautilus, PCManFM-Qt or Nemo. Tide Island starts when its launcher is on PATH. Optional source patches and boot-theme material are in <a href="https://github.com/GxpixamoDev/grekarch/blob/main/extras/README.md">extras</a>.</td>
+<td>The full install opens Cutefish Files with Super + E and starts Tide Island. Waybar supplies the clock when Tide Island is unavailable.</td>
 </tr>
 </tbody>
 </table>
+<p>In Cutefish Files, right-click empty space to create a folder or text file. Right-click selected items to create an archive. Right-click an archive to extract beside it or choose a destination. Delete moves the selection to Trash, where Restore returns it to its original location. Shift + Delete asks for confirmation before permanent removal. Ctrl + Shift + N creates a folder and Ctrl + F searches from the current folder.</p>
+<p>GTK menus, Cutefish menus and Qt applications using the installed Kvantum style use the wallpaper palette. Reopen an application to refresh cached menu colors.</p>
 <p>Screenshots go to <strong>Pictures/Screenshots</strong>. Recordings and replay clips go to <strong>Videos/Recordings</strong>. Both respect the configured XDG user directories when the corresponding lookup tool or config is available.</p>
 <p>To import an image directly, run the following command inside Hyprland.</p>
 <pre tabindex="0" aria-label="Shell commands"><code class="language-sh">&quot;${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallpaper&quot; &quot;$HOME/Pictures/my-wallpaper.jpg&quot;
