@@ -94,12 +94,29 @@ def image_digest(image):
         return hashlib.file_digest(content, "sha256").hexdigest()
 
 
+def upgrade_waybar_palette(theme):
+    css = theme / "waybar.css"
+    kitty = theme / "kitty.conf"
+    if not css.is_file() or not kitty.is_file():
+        return
+    content = css.read_text()
+    if "@define-color secondary " in content:
+        return
+    # Generated themes already store the laurel color in Kitty's magenta slot.
+    match = re.search(r"^color5[ \t]+(#[0-9a-fA-F]{6})$", kitty.read_text(), re.M)
+    if match:
+        with tempfile.NamedTemporaryFile(mode="w", dir=theme, delete=False) as output:
+            output.write(content.rstrip() + f"\n@define-color secondary {match[1]};\n")
+        Path(output.name).replace(css)
+
+
 def build_theme(image):
     digest = image_digest(image)[:16]
     name = re.sub(r"[^a-z0-9]+", "-", image.stem.lower()).strip("-") or "image"
     destination = THEMES / "generated" / f"{name}-{digest}"
     destination.parent.mkdir(exist_ok=True)
     if destination.is_dir():
+        upgrade_waybar_palette(destination)
         if not (destination / "hyprlock-colors.conf").is_file():
             colors = dict(re.findall(r"(\w+): (#[0-9a-f]{6,8});", (destination / "rofi.rasi").read_text()))
             colors["background"] = colors["canvas"][:7]
@@ -140,6 +157,7 @@ def write_theme(target, destination, image, colors):
     (target / "wallpaper").symlink_to(os.path.relpath(image, destination))
     (target / "waybar.css").write_text(
         f"@define-color foreground {fg};\n@define-color background {bg};\n@define-color accent {accent};\n"
+        f"@define-color secondary {secondary};\n"
     )
     (target / "hyprland.lua").write_text(f'''
 local accent = "rgb({accent[1:]})"
@@ -392,6 +410,9 @@ def main():
     parser.add_argument("--prepare", action="store_true", help="Generate the theme without refreshing the running session")
     args = parser.parse_args()
     if args.restore:
+        theme = CURRENT.resolve()
+        if theme.parent == THEMES / "generated":
+            upgrade_waybar_palette(theme)
         restore()
         report([str(ROOT / "hypr/recorder/obs-theme.py")])
         publish_greeter()

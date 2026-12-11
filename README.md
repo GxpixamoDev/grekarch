@@ -102,6 +102,8 @@ Open **Start → Optimize → Task Manager** for live CPU and memory use. Press 
 
 Open **Start → Setup / Settings**, or click the three dots in Waybar, for Settings. Use the arrow keys to browse categories, Tab to switch panes, or type to search every setting. Narrow terminals show one pane at a time. Every monitor starts with its preferred mode and automatic scaling. **Display → Display scale** lists the actual connectors and saves the chosen scale per display. Use `hypr/local.lua` in your config directory for keyboard layout, monitor positioning or other personal overrides. Hyprland loads it last.
 
+Click the crowned GreakArch logo at the far left of Waybar to open Start. Its peak and laurel use the two accent colors from the current wallpaper. Right-click it for shortcuts or middle-click it to open the file manager.
+
 Waybar detects system batteries and follows the active network interface. A Bluetooth adapter can appear after login. With Tide Island installed, the island supplies the clock; otherwise Waybar displays it. For network controls, the desktop uses NetworkManager's `nmtui` when NetworkManager is running, iwd tools on iwd Wi-Fi, and network status tools on wired-only machines.
 
 ## Optional features

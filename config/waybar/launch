@@ -29,7 +29,6 @@ def layout(template, sys_class, island, icons=True, compact=False):
     if not island:
         bar["modules-center"] = ["clock"]
     if not icons:
-        bar["custom/apps"]["format"] = "Desktop"
         bar["custom/settings"]["format"] = "···"
         bar["custom/wallpaper"]["format"] = "Wall"
         bar["cpu"]["format"] = "CPU"

@@ -62,7 +62,18 @@ class Installation(unittest.TestCase):
         self.command(hypr / "wallpaper", "--prepare", photo)
         selected = (self.config / "themes/current/wallpaper").resolve()
         self.assertEqual(selected.parent, self.config / "wallpapers/custom")
-        self.assertNotEqual(previous, (self.config / "themes/current/waybar.css").read_text())
+        theme = self.config / "themes/current"
+        css = theme / "waybar.css"
+        palette = css.read_text()
+        self.assertNotEqual(previous, palette)
+        secondary = next(line.split()[1] for line in (theme / "kitty.conf").read_text().splitlines()
+                         if line.startswith("color5 "))
+        definition = f"@define-color secondary {secondary};\n"
+        self.assertIn(definition, palette)
+        css.write_text(palette.replace(definition, ""))  # Simulate an older cached theme.
+        self.command(hypr / "wallpaper", "--prepare", selected)
+        self.assertEqual(css.read_text(), palette)
+        self.assertTrue((self.config / "waybar/greakarch-symbolic.svg").samefile(self.config / "grekarch/emblem.svg"))
         self.assertIn("Already installed", self.install("--apply"))
         self.assertEqual(selected, (self.config / "themes/current/wallpaper").resolve())
         (self.config / "kitty/kitty.conf").write_text("post-install edit")
@@ -116,6 +127,8 @@ class BarLayout(unittest.TestCase):
             self.assertNotIn("cpu", compact["modules-right"])
             self.assertIn("clock", compact["modules-right"])
             self.assertEqual(compact["network"]["format-ethernet"], "LAN")
+            self.assertEqual(compact["modules-left"][0], "custom/apps")
+            self.assertEqual(compact["custom/apps"], desktop["custom/apps"])
             battery = sys_class / "power_supply/battery_1"
             battery.mkdir(parents=True)
             (battery / "type").write_text("Battery\n")

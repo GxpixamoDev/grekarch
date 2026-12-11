@@ -78,10 +78,10 @@
     "spacing": 8
   },
   "custom/apps": {
-    "format": "  Desktop",
+    "format": " ",
     "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" menu",
     "on-click-right": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" keys",
-    "tooltip-format": "Start menu · Super+Tab\nRight-click for shortcuts · Middle-click for files",
+    "tooltip-format": "GreakArch Start menu · Super+Tab\nRight-click for shortcuts · Middle-click for files",
     "on-click-middle": "\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/desktop\" files"
   },
   "custom/settings": {
