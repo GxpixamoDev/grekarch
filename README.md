@@ -78,6 +78,16 @@ The installer copies editable files under `$XDG_CONFIG_HOME` (normally `~/.confi
 
 Run `./install.sh --restore` from any copy of the release to undo the most recent installation for this config directory. It restores original files and symlinks, and retains displaced files in the backup's `after` directory. Package installations and preferences written by applications during a session are managed separately.
 
+### Update your dotfiles
+
+Open **Settings → System and packages → Update GreakArch dotfiles**, or search Settings for **dotfiles**. The updater downloads the latest stable release, verifies the archive and installs new or updated stock files. It lists customizations it keeps and backs up the files it replaces.
+
+From a terminal, run `~/.config/grekarch/updatedots.sh`. Add `--dry-run` to preview the changes. If your installation predates this setting, run the following once as your desktop user.
+
+```sh
+curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --update
+```
+
 ## First session
 
 Open **Start → Instagram**, select **Sign in** and enter your Instagram details in the app. The launcher opens the unofficial client in a themed Kitty window. To use the same client from a shell, run `~/.local/bin/instagram-cli chat` or `~/.local/bin/instagram-cli feed`. The ISO installation sets it up automatically. For a dotfiles-only installation, select Instagram in Start to install it, or run `~/.config/grekarch/instagram --install` with Node.js 22+ and npm available.

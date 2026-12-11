@@ -23,6 +23,7 @@
 <li class="level-3"><a href="#install-a-new-arch-system">Install a new Arch system</a></li>
 <li class="level-3"><a href="#install-only-the-dotfiles-on-an-existing-desktop">Install only the dotfiles on an existing desktop</a></li>
 <li class="level-3"><a href="#install-from-a-clone-or-archive">Install from a clone or archive</a></li>
+<li class="level-3"><a href="#update-your-dotfiles">Update your dotfiles</a></li>
 <li class="level-2"><a href="#first-session">First session</a></li>
 <li class="level-2"><a href="#optional-features">Optional features</a></li>
 <li class="level-2"><a href="#verification-and-credits">Verification and credits</a></li></ul>
@@ -78,6 +79,11 @@ cd grekarch
 <p>The full Arch install identifies itself as <strong>GreakArch</strong>. On an existing Arch installation, run <code>sudo ./installer/brand-system</code> from the checkout to apply the system name and icon.</p>
 <p>The installer copies editable files under <code>$XDG_CONFIG_HOME</code> (normally <code>~/.config</code>). You can remove the extracted folder afterward. It backs up each collision under <code>$XDG_STATE_HOME/hypr-desktop</code> (normally <code>~/.local/state/hypr-desktop</code>). If a component directory is itself a symlink, the installer saves the link as a unit and builds a private directory. Unrelated files in ordinary directories stay in place.</p>
 <p>Run <code>./install.sh --restore</code> from any copy of the release to undo the most recent installation for this config directory. It restores original files and symlinks, and retains displaced files in the backup&#x27;s <code>after</code> directory. Package installations and preferences written by applications during a session are managed separately.</p>
+<h3 id="update-your-dotfiles">Update your dotfiles</h3>
+<p>Open <strong>Settings → System and packages → Update GreakArch dotfiles</strong>, or search Settings for <strong>dotfiles</strong>. The updater downloads the latest stable release, verifies the archive and installs new or updated stock files. It lists customizations it keeps and backs up the files it replaces.</p>
+<p>From a terminal, run <code>~/.config/grekarch/updatedots.sh</code>. Add <code>--dry-run</code> to preview the changes. If your installation predates this setting, run the following once as your desktop user.</p>
+<pre tabindex="0" aria-label="Shell commands"><code class="language-sh">curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --update
+</code></pre>
 <h2 id="first-session">First session</h2>
 <p>Open <strong>Start → Instagram</strong>, select <strong>Sign in</strong> and enter your Instagram details in the app. The launcher opens the unofficial client in a themed Kitty window. To use the same client from a shell, run <code>~/.local/bin/instagram-cli chat</code> or <code>~/.local/bin/instagram-cli feed</code>. The ISO installation sets it up automatically. For a dotfiles-only installation, select Instagram in Start to install it, or run <code>~/.config/grekarch/instagram --install</code> with Node.js 22+ and npm available.</p>
 <table>

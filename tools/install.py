@@ -12,6 +12,7 @@ import sys
 import tempfile
 from ctypes.util import find_library
 from pathlib import Path
+from update_history import is_stock, load_history
 
 SOURCE = Path(__file__).resolve().parents[1] / "config"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config").resolve()
@@ -49,17 +50,25 @@ def identical(src, dst):
             and src.read_bytes() == dst.read_bytes())
 
 
-def plan():
+def plan(stock=None):
     changed_dirs = set()
+    kept_dirs = set()
     records = []
     for rel in payload():
         src, dst = SOURCE / rel, CONFIG / rel
+        if any(parent in kept_dirs for parent in rel.parents):
+            continue
         new_parent = any(parent in changed_dirs for parent in rel.parents)
         exists = not new_parent and present(dst)
         if exists:
             if rel == Path("themes/current") and dst.is_symlink() and dst.readlink().parent == Path("generated") and (dst / "wallpaper").is_file():
                 continue
             if identical(src, dst):
+                continue
+            if stock is not None and not is_stock(dst, stock.get(str(rel), ())):
+                print(f"Keeping local customization: {dst}")
+                if src.is_dir() and not src.is_symlink():
+                    kept_dirs.add(rel)
                 continue
         directory = src.is_dir() and not src.is_symlink()
         if directory:
@@ -188,7 +197,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_mutually_exclusive_group()
     for flag, help_text in (("--check", "check desktop dependencies"), ("--dry-run", "preview file changes (default)"),
-                            ("--apply", "install configuration files"), ("--restore", "undo the latest installation")):
+                            ("--apply", "install configuration files"), ("--restore", "undo the latest installation"),
+                            ("--update", "update stock dotfiles and keep local customizations"),
+                            ("--update-preview", "preview a dotfiles update")):
         actions.add_argument(flag, action="store_true", help=help_text)
     args = parser.parse_args()
     if platform.system() != "Linux" or sys.version_info < (3, 11):
@@ -197,11 +208,15 @@ def main():
         return doctor()
     if CONFIG.is_relative_to(SOURCE) or SOURCE.is_relative_to(CONFIG) or BACKUPS.is_relative_to(CONFIG):
         parser.error("Use separate distribution, config and backup directories")
-    if not args.apply and not args.restore:
-        changes = plan()
+    stock = load_history() if args.update or args.update_preview else None
+    if not args.apply and not args.restore and not args.update:
+        changes = plan(stock)
         for item in changes:
             print(("Back up and replace " if item["exists"] else "Install ") + str(CONFIG / item["path"]))
-        print(f"{len(changes)} changes. Run with --apply to install.")
+        if args.update_preview:
+            print(f"{len(changes)} pending dotfile changes.")
+        else:
+            print(f"{len(changes)} changes. Run with --apply to install.")
         return 0
     if os.geteuid() == 0:
         parser.error("Run as the desktop user")
@@ -219,11 +234,11 @@ def main():
         if previous and previous[-1][2]["status"] in {"installing", "restoring"}:
             _, folder, doc = previous.pop()
             restore(folder, doc)
-        changes = plan()
+        changes = plan(stock)
         if changes:
             install(changes, previous[-1][0] + 1 if previous else 1)
         else:
-            print("Already installed.")
+            print("No dotfile updates to apply." if args.update else "Already installed.")
     return 0
 
 

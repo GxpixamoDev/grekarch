@@ -2,6 +2,7 @@
 import functools
 import hashlib
 import http.server
+import json
 import os
 from pathlib import Path
 import shutil
@@ -27,8 +28,13 @@ class CurlInstallation(unittest.TestCase):
             site = base / "site"
             site.mkdir()
             archive = site / "grekarch.tar.gz"
+            old_shortcuts = b"Previous release shortcuts\n"
+            old_blob = hashlib.sha1(f"blob {len(old_shortcuts)}\0".encode() + old_shortcuts).hexdigest()
+            (base / "tools").mkdir()
+            (base / "tools/update-history.json").write_text(json.dumps({"hypr/shortcuts.txt": ["100644:" + old_blob]}))
             subprocess.run(["tar", "-czf", archive, "--transform", "flags=r;s,^,grekarch/,",
-                            "config", "tools/install.py", "install.sh"], cwd=ROOT, check=True)
+                            "config", "tools/install.py", "tools/update_history.py", "install.sh",
+                            "-C", base, "tools/update-history.json"], cwd=ROOT, check=True)
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             cert, key = base / "cert.pem", base / "key.pem"
             subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
@@ -58,6 +64,25 @@ class CurlInstallation(unittest.TestCase):
                     result = launch()
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertTrue((home / ".config/themes/current/wallpaper").is_file())
+                    config = home / ".config"
+                    shortcuts = config / "hypr/shortcuts.txt"
+                    shortcuts.write_bytes(old_shortcuts)
+                    css = config / "waybar/style.css"
+                    css.write_text("/* Personal bar */\n")
+                    # Point the launcher at the same TLS fixture as the release archive.
+                    updater = base / "updatedots.sh"
+                    updater.write_text((config / "grekarch/updatedots.sh").read_text().replace(
+                        "https://github.com/GxpixamoDev/grekarch/releases/latest/download/install", origin + "/install"))
+                    def update(*options):
+                        return subprocess.check_output(["sh", updater, *options], env=env, text=True)
+                    self.assertIn("1 pending dotfile changes", update("--dry-run"))
+                    self.assertEqual(shortcuts.read_bytes(), old_shortcuts)
+                    self.assertIn("Keeping local customization", update())
+                    self.assertEqual(shortcuts.read_bytes(), (ROOT / "config/hypr/shortcuts.txt").read_bytes())
+                    self.assertEqual(css.read_text(), "/* Personal bar */\n")
+                    self.assertIn("No dotfile updates", update())
+                    self.assertEqual(launch("--restore").returncode, 0)
+                    self.assertEqual(shortcuts.read_bytes(), old_shortcuts)
                     self.assertEqual(launch("--restore").returncode, 0)
                     self.assertFalse((home / ".config/hypr/hyprland.lua").exists())
                     archive.write_bytes(b"damaged release")

@@ -15,7 +15,11 @@ output=$(realpath -m -- "$3")
 cd -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/.."
 revision=$(git rev-parse HEAD)
 mkdir -p -- "$output"
-git archive --format=tar.gz --prefix=grekarch/ -o "$output/grekarch.tar.gz" "$revision"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+git show "$revision:tools/update_history.py" | python3 - "$revision" > "$work/update-history.json"
+git archive --format=tar.gz --prefix=grekarch/tools/ --add-file="$work/update-history.json" \
+    --prefix=grekarch/ -o "$output/grekarch.tar.gz" "$revision"
 (cd -- "$output" && sha256sum grekarch.tar.gz > grekarch.tar.gz.sha256)
 read -r digest _ < "$output/grekarch.tar.gz.sha256"
 git show "$revision:publishing/install.in" |

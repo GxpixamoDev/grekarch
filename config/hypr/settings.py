@@ -45,6 +45,7 @@ SEARCH_TERMS = {
     "Restart": "reboot",
     "Shut down": "shutdown poweroff",
     "System information": "fastfetch hardware specs about",
+    "Update GreakArch dotfiles": "updatedots.sh upgrade latest release desktop configuration",
 }
 
 
@@ -328,6 +329,7 @@ class Settings(SettingsView):
             actions.append(("Installed packages", partial(self.terminal, cmd, *query, pause=True)))
         info = ["fastfetch"] if shutil.which("fastfetch") else ["uname", "-a"]
         return actions + [
+            ("Update GreakArch dotfiles", partial(self.terminal, str(Path(__file__).resolve().parents[1] / "grekarch/updatedots.sh"), pause=True)),
             ("Task Manager", partial(self.terminal, sys.executable, str(Path(__file__).with_name("task-manager.py")))),
             ("System information", partial(self.terminal, *info, pause=True)),
             ("Date and time status", partial(self.terminal, "timedatectl", "status", pause=True)),
