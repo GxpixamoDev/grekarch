@@ -31,7 +31,7 @@ window#waybar {
     radial-gradient(circle closest-side, alpha(currentColor, 0.09) 83%, alpha(currentColor, 0.85) 86%, alpha(currentColor, 0.85) 93%, transparent 98%);
   background-position: center;
   background-repeat: no-repeat;
-  background-size: 20px 20px, 26px 26px;
+  background-size: 16px 16px, 20px 20px;
 }
 
 #custom-apps:hover {
