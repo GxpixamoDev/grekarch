@@ -80,7 +80,7 @@ Open **Start → Instagram**, select **Sign in** and enter your Instagram detail
 
 | Shortcut | Action |
 | --- | --- |
-| Super + Tab | Open the Start menu. Power is the third item. |
+| Super + Tab | Open Start. Optimize is second and Power is third. |
 | Super + Return / Space / E | Open Kitty, the app launcher, or the file manager |
 | Super + Ctrl + W | Choose or import a wallpaper |
 | Super + Left / Right | Switch workspaces |
@@ -89,6 +89,12 @@ Open **Start → Instagram**, select **Sign in** and enter your Instagram detail
 | Super + R / Super + Ctrl + R | Open the recorder or start and stop recording |
 | Super + Alt + R | Save a clip while the replay buffer is running |
 | Super + L / Super + Slash | Lock the session or list all shortcuts |
+
+Open **Start → Optimize → Task Manager** for live CPU and memory use. Press **c** or **m** to sort, **/** to find a process and **e** to request that one of your processes exit. Confirm with **y**. The task manager runs only while its window is open.
+
+**Ultimate Game Mode** selects the system's performance power profile where available and turns off Hyprland animations, blur and shadows. Turn it off from Optimize to restore your configured effects and previous power profile. You can also choose it under **Settings → Power and session → Power profile**. The ISO installs `power-profiles-daemon`. On hardware without a performance profile the menu reports that only the desktop settings were applied. Higher sustained power use can shorten battery life.
+
+**Reclaim cached memory** asks the kernel to reclaim up to half of your user session's inactive file cache, capped at 256 MiB per request. The menu shows the observed change. This is most useful under memory pressure because applications can otherwise reuse the cache. **Trim SSD free space** runs the system's trim service on supported filesystems and may prompt for authentication.
 
 Open **Start → Setup / Settings**, or click the three dots in Waybar, for searchable settings. Every monitor starts with its preferred mode and automatic scaling. **Display → Display scale** lists the actual connectors and saves the chosen scale per display. Use `hypr/local.lua` in your config directory for keyboard layout, monitor positioning or other personal overrides. Hyprland loads it last.
 

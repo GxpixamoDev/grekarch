@@ -22,11 +22,12 @@ choose() {
     done | rofi -dmenu -sync -no-custom -format i -p "$title…" -theme "$theme"
 }
 
-while choice=$(choose Go '󰀻  Apps' '󰧑  Learn' '  Power' '󱓞  Trigger' '  Style' '  Setup / Settings' \
-                          '  About' '  System' '  Instagram'); do
+while choice=$(choose Go '󰀻  Apps' '󰓅  Optimize' '  Power' '󱓞  Trigger' '  Style' '  Setup / Settings' \
+                          '  About' '  System' '  Instagram' '󰧑  Learn'); do
     case $choice in
         0) exec rofi -show drun -p 'Launch…' 9>&- ;;
-        1)
+        1) exec "$source_dir/optimize" 9>&- ;;
+        9)
             item=$(choose Learn '  Keybindings' '  Hyprland' '󰣇  Arch' '  Omarchy') || continue
             case $item in
                 0) exec "$desktop" keys 9>&- ;;

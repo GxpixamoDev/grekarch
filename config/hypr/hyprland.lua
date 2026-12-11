@@ -192,3 +192,12 @@ if file then
     file:close()
     dofile(custom)
 end
+
+-- Apply the selected game plan over the user's normal appearance until it is turned off.
+local stateHome = os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")
+local gamePlan = io.open(stateHome .. "/grekarch/ultimate-game-mode.json", "r")
+if gamePlan then
+    gamePlan:close()
+    hl.config({ animations = { enabled = false },
+                decoration = { blur = { enabled = false }, shadow = { enabled = false } } })
+end

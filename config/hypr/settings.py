@@ -13,11 +13,11 @@ from functools import partial
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+import performance
+
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 DESKTOP = str(CONFIG / "hypr/desktop")
 PREFERENCES = CONFIG / "hypr/desktop-preferences"
-PROFILE_SERVICE = "net.hadess.PowerProfiles"
-PROFILE_PATH = "/net/hadess/PowerProfiles"
 
 
 def output(*args):
@@ -48,7 +48,7 @@ SEARCH_TERMS = {
     "Full audio mixer": "pipewire pipe wire wireplumber profiles pavucontrol",
     "Wallpaper and colors": "theme background palette",
     "Toggle Do Not Disturb": "dnd silence mute alerts",
-    "Power profile": "battery energy saver performance balanced",
+    "Power profile": "battery energy saver performance balanced ultimate game mode",
     "Suspend": "sleep standby",
     "Restart": "reboot",
     "Shut down": "shutdown poweroff",
@@ -211,6 +211,7 @@ class Settings:
                     return None, selected, query
                 continue
             rows = search_items(query, choices) if query.strip() else current
+            selected = min(selected, max(0, len(rows) - 1))
             self.draw(rows, selected, query)
             key = self.screen.get_wch()
             if key == "\x1b":
@@ -239,7 +240,7 @@ class Settings:
         selected, query = 0, ""
         try:
             while True:
-                action, selected, query = self.choose(items, selected, query)
+                action, selected, query = self.choose(items() if callable(items) else items, selected, query)
                 self.message = ""
                 if action is None:
                     break
@@ -394,15 +395,23 @@ class Settings:
         return actions
 
     def power_profiles(self):
-        values = ("busctl", "--system", "--json=short", "get-property", PROFILE_SERVICE, PROFILE_PATH, PROFILE_SERVICE)
-        profiles = [item["Profile"]["data"] for item in json_output(*values, "Profiles")["data"]]
-        if not profiles:
-            raise ValueError("No power profiles available")
-        self.menu("Power profile", [
-            (profile, partial(self.run, "busctl", "--system", "set-property", PROFILE_SERVICE,
-                              PROFILE_PATH, PROFILE_SERVICE, "ActiveProfile", "s", profile))
-            for profile in profiles
-        ])
+        self.menu("Power profile", self.power_options)
+
+    def power_options(self):
+        game = performance.PLAN.exists()
+        label = "Turn off Ultimate Game Mode" if game else "Ultimate Game Mode"
+        options = [(label, partial(self.power_plan, "restore" if game else "game"))]
+        try:
+            options.extend((name, partial(self.power_plan, name)) for name in performance.profiles())
+        except (RuntimeError, OSError):
+            pass
+        return options
+
+    def power_plan(self, name):
+        try:
+            self.message = performance.select_plan(name)
+        except RuntimeError as error:
+            self.message = str(error)
 
     def session_actions(self):
         return [
@@ -438,6 +447,7 @@ class Settings:
             actions.append(("Installed packages", partial(self.terminal, cmd, *query, pause=True)))
         info = ["fastfetch"] if shutil.which("fastfetch") else ["uname", "-a"]
         return actions + [
+            ("Task Manager", partial(self.terminal, sys.executable, str(Path(__file__).with_name("task-manager.py")))),
             ("System information", partial(self.terminal, *info, pause=True)),
             ("Date and time status", partial(self.terminal, "timedatectl", "status", pause=True)),
             ("Storage usage", partial(self.terminal, "df", "-hT", "-x", "tmpfs", "-x", "devtmpfs", pause=True)),

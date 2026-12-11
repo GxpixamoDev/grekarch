@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -eu
+here=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+theme=$here/../rofi/start-menu.rasi
+plan=${XDG_STATE_HOME:-"$HOME/.local/state"}/grekarch/ultimate-game-mode.json
+while :; do
+    game='Enable Ultimate Game Mode'
+    action=game
+    if [[ -f $plan ]]; then
+        game='Turn off Ultimate Game Mode'
+        action=restore
+    fi
+    item=$(printf '%s\n' 'Task Manager' "$game" 'Reclaim cached memory' 'Trim SSD free space' |
+        rofi -dmenu -sync -no-custom -format i -p 'Optimize' -theme "$theme") || exit 0
+    case $item in
+        0) exec kitty --class local.dotfiles.Settings --title 'Task Manager' python3 "$here/task-manager.py" ;;
+        1) ;;
+        2) action=reclaim ;;
+        3) action=trim ;;
+        *) continue ;;
+    esac
+    if ! result=$(python3 "$here/performance.py" "$action" 2>&1); then
+        result="Could not complete the action. $result"
+    fi
+    rofi -e "$result" -theme "$theme" || true
+done

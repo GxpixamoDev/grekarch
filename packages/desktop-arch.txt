@@ -47,6 +47,7 @@ pipewire
 pipewire-alsa
 pipewire-audio
 pipewire-pulse
+power-profiles-daemon
 pkgconf
 python-gobject
 ripgrep
