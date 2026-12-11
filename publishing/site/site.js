@@ -13,9 +13,9 @@ const modes = {
     command: installer
   },
   dotfiles: {
-    heading: "Bring GreakArch to Hyprland.",
-    description: "Install the desktop dependencies from the guide, then run this as your regular user. You’ll need Hyprland 0.57+, systemd, working Wayland graphics and Python 3.11+. The installer backs up the configuration files it replaces.",
-    command: installer + " -s -- --apply"
+    heading: "Install on an existing Arch desktop.",
+    description: "Run from a terminal as your desktop user on x86_64 Arch. Pacman installs the desktop packages, then GreakArch builds Cutefish Files and Tide Island, sets Chromium as your browser and backs up replaced dotfiles.",
+    command: installer + " -s -- --desktop"
   }
 };
 

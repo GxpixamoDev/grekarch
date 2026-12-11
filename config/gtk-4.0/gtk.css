@@ -1,1 +1,19 @@
 @import "../themes/current/gtk.css";
+
+popover.menu > contents {
+  background: @window_bg_color;
+  color: @window_fg_color;
+  border: 1px solid mix(@window_bg_color, @accent_color, 0.38);
+  border-radius: 11px;
+  padding: 5px;
+}
+popover.menu modelbutton {
+  border-radius: 6px;
+  min-height: 26px;
+  padding: 2px 9px;
+}
+popover.menu modelbutton:hover, popover.menu modelbutton:focus-visible {
+  background: @accent_color;
+  color: @accent_fg_color;
+}
+popover.menu separator { margin: 4px 8px; }

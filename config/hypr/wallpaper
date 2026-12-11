@@ -323,6 +323,7 @@ def refresh_apps():
     report([str(ROOT / "hypr/recorder/obs-theme.py")])
     report([str(ROOT / "hypr/terminal-theme")])
     report([str(ROOT / "hypr/chromium-theme")])
+    report([str(ROOT / "hypr/qt-menu-theme")])
     report(["hyprctl", "reload"])
     for pid in {layer["pid"] for layer in layers() if layer["namespace"] == "waybar" and layer["pid"] > 0}:
         try:
@@ -424,6 +425,7 @@ def main():
         publish_greeter()
         report([str(ROOT / "hypr/terminal-theme")])
         report([str(ROOT / "hypr/chromium-theme")])
+        report([str(ROOT / "hypr/qt-menu-theme")])
         return
     if args.menu:
         images = collection()

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Build the two patched desktop applications into a self-contained prefix.
+set -euo pipefail
+umask 022
+out=$(realpath -m -- "${1:?output prefix required}")
+root=$(dirname -- "$(dirname -- "$(realpath -- "$0")")")
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+fetch() {
+    curl -qfsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 15 "$2" -o "$1"
+    printf '%s  %s\n' "$3" "$1" | sha256sum -c
+}
+fetch files.tgz https://codeload.github.com/cutefishos/filemanager/tar.gz/4a7c5c3acc2491bf43e40ef87ea8103a1009759d 5d3ecc100df4d93afe44edad54f28b8fe979c4b76cb484948ae8fb8cf8404fe9
+fetch fishui.pkg https://archive.archlinux.org/packages/f/fishui/fishui-0.8-4-x86_64.pkg.tar.zst adf7582e95cad501aa81030d2034b360819545eda2e115002200ee400d5ace5a
+fetch island.tgz https://codeload.github.com/enhaoswen/Tide-island/tar.gz/b8932f4a45ef1ab9b3d4b4807e37c010d457a334 547fbe0e8c1e58d20cb45ea5a8415895d68de18f143ad96b88b72b871ec400cd
+mkdir files island
+tar -xf files.tgz -C files --strip-components=1
+tar -xf island.tgz -C island --strip-components=1
+patch -s -d files -p1 < "$root/extras/cutefish/appearance.patch"
+patch -s -d island -p1 < "$root/extras/tide-island/integration.patch"
+cmake -G Ninja -S files -B files-build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+cmake --build files-build --parallel 2
+install -Dm755 files-build/cutefish-filemanager "$out/bin/cutefish-files"
+install -Dm755 "$root/installer/cutefish-filemanager" "$out/bin/cutefish-filemanager"
+mkdir -p "$out/share/cutefish-filemanager/translations" "$out/lib/qt/qml"
+cp files-build/*.qm "$out/share/cutefish-filemanager/translations/"
+bsdtar -xf fishui.pkg usr/lib/qt/qml/FishUI
+cp -R usr/lib/qt/qml/FishUI "$out/lib/qt/qml/"
+cmake -G Ninja -S island -B island-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib '-DCMAKE_INSTALL_RPATH=$ORIGIN/..;$ORIGIN/../../..;$ORIGIN/../lib'
+cmake --build island-build --parallel 2 --target lyricsmpris IslandBackendplugin tide-island-config-app
+DESTDIR="$work/stage" cmake --install island-build
+cp -a stage/usr/. "$out/"

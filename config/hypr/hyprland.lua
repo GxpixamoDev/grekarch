@@ -4,11 +4,16 @@ local dsp = hl.dsp
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 hl.env("XDG_CONFIG_HOME", configHome)
-hl.env("PATH", (os.getenv("PATH") or "/usr/local/bin:/usr/bin:/bin") .. ":" .. os.getenv("HOME") .. "/.local/bin")
+hl.env("PATH", os.getenv("HOME") .. "/.local/bin:" .. (os.getenv("PATH") or "/usr/local/bin:/usr/bin:/bin"))
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+local qtStyle = io.open("/usr/bin/kvantummanager", "r")
+if qtStyle then
+    qtStyle:close()
+    hl.env("QT_STYLE_OVERRIDE", "kvantum")
+end
 hl.env("TERMINAL", "kitty")
 
 hl.config({

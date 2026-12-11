@@ -172,7 +172,7 @@ def doctor():
         "Sound": ["wpctl", "pactl", "pavucontrol"],
         "Lock and idle": ["hyprlock", "hypridle"],
         "Recording": ["gpu-screen-recorder", "gsr-cli", "systemd-run"],
-        "Apps": ["fastfetch", "nvim", "obs", "tide-island"],
+        "Desktop apps": ["fastfetch", "cliamp", "nvim", "obs", "tide-island", "chromium", "codex", "cutefish-filemanager", "ark"],
     }
     ok = True
     for name, commands in {**required, **optional}.items():

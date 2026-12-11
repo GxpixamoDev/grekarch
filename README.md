@@ -20,7 +20,7 @@ The ArchHelix-style terminal installer asks for your account, region and storage
 
 Its centered menus use arrow keys, Enter and Esc. The installer palette is warm brown, gold and ivory, taken from the original desktop wallpaper.
 
-The installer uses the current ISO connection, installs the [desktop packages](packages/desktop-arch.txt) and applies the release's dotfiles to the new account before reboot. It carries iwd, networkd and NetworkManager profiles directly to the new system. An enterprise network that refers to separate certificate or key files also needs those files at their configured paths. The target uses greetd with a wallpaper-themed hyprlogin. Waybar, the Aegean wallpaper, the recorder, Chromium, LazyVim, Fastfetch, cliamp and Instagram CLI are set up for the first login. Cutefish and Tide Island have optional source integrations under [extras](extras/README.md). The default file manager is Thunar, and Waybar includes a clock.
+The installer uses the current ISO connection, installs the [desktop packages](packages/desktop-arch.txt) and applies the release's dotfiles to the new account before reboot. It carries iwd, networkd and NetworkManager profiles directly to the new system. An enterprise network that refers to separate certificate or key files also needs those files at their configured paths. The target uses greetd with a wallpaper-themed hyprlogin. The first session includes Waybar, the wallpaper picker, the recorder and OBS, LazyVim, Fastfetch, cliamp, Instagram CLI and Codex CLI. Chromium opens web links by default. The installer builds the themed Cutefish Files and Tide Island and installs Ark for archives. A GRUB installation also gets the GreakArch boot theme.
 
 Try the same terminal wizard using an example disk and network. This preview works without root or a graphical session.
 
@@ -30,11 +30,11 @@ curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --preview
 
 On the live ISO, use `--arch-dry-run` to pass the selected configuration to archinstall's simulator. It requires internet access to Arch mirrors, GitHub and npm. Use a current ISO with archinstall 4.5. Package caches, installed applications and updates need additional space beyond the storage screen's minimum.
 
-### Install only the dotfiles on an existing desktop
+### Install on an existing desktop
 
 Use a normal desktop account with **Hyprland 0.57 or newer**, a working Wayland graphics driver, systemd and Python 3.11 or newer. Arch Linux with Hyprland 0.57.2 is the tested environment. Other Linux distributions can use the same configuration when they provide compatible packages. Choose your distribution's installation instructions for Hyprland. [Hyprland installation guide](https://wiki.hypr.land/0.57.0/getting-started/installation/)
 
-After installing the desktop dependencies, run this from your own desktop account.
+On x86_64 Arch, run this from a terminal as your desktop user. Pacman updates the system and installs the desktop packages with sudo. The installer then builds the custom applications as your user, applies the dotfiles and sets the browser and file-manager defaults. Allow several minutes for the first build. On other Linux distributions this command applies the dotfiles and uses the dependencies you installed.
 
 ```sh
 curl -fsSL https://grekarch.playhelium.click/install | sh
@@ -47,6 +47,8 @@ curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --dry-run
 curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --restore
 ```
 
+Use `--apply` explicitly for a configuration-only installation on any supported desktop.
+
 ### Install from a clone or archive
 
 1. Clone the repository, or extract the release archive and open its directory.
@@ -55,14 +57,14 @@ curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --restore
    git clone https://github.com/GxpixamoDev/grekarch.git
    cd grekarch
    ```
-2. Install the desktop dependencies. On Arch Linux, use the following command with an up-to-date package database.
+2. For the complete desktop on x86_64 Arch, run the following in your terminal.
 
    ```sh
-   sudo pacman -S --needed $(cat packages/arch.txt)
+   ./installer/desktop-install
    ```
 
    On other distributions, install Hyprland, Wayland-capable Rofi, Kitty, Waybar, Dunst, libnotify, swaybg, GdkPixbuf, GLib, util-linux, procps, xdg-utils and a graphical file manager. A Nerd Font and Font Awesome supply icons. Without them, the menu and bar use text labels.
-3. Check dependencies, preview which files will change, then install.
+3. For a configuration-only installation, check dependencies, preview the file changes, then apply.
 
    ```sh
    ./install.sh --check
@@ -90,7 +92,7 @@ curl -fsSL https://grekarch.playhelium.click/install | sh -s -- --update
 
 ## First session
 
-Open **Start → Instagram**, select **Sign in** and enter your Instagram details in the app. The launcher opens the unofficial client in a themed Kitty window. To use the same client from a shell, run `~/.local/bin/instagram-cli chat` or `~/.local/bin/instagram-cli feed`. The ISO installation sets it up automatically. For a dotfiles-only installation, select Instagram in Start to install it, or run `~/.config/grekarch/instagram --install` with Node.js 22+ and npm available.
+Open **Start → Instagram**, select **Sign in** and enter your Instagram details in the app. The launcher opens the unofficial client in a themed Kitty window. To use the same client from a shell, run `~/.local/bin/instagram-cli chat` or `~/.local/bin/instagram-cli feed`. The full Arch desktop installation sets it up automatically. For a dotfiles-only installation, select Instagram in Start to install it, or run `~/.config/grekarch/instagram --install` with Node.js 22+ and npm available.
 
 | Shortcut | Action |
 | --- | --- |
@@ -125,7 +127,11 @@ Waybar detects system batteries and follows the active network interface. A Blue
 | Screenshots and recording | Grim, Slurp and wl-clipboard for screenshots. For recording, install GPU Screen Recorder with `gsr-cli`, PipeWire and xdg-desktop-portal-hyprland. Hardware H.264 is preferred, with software fallback where supported. OBS Studio adds scenes, filters and streaming. |
 | Lock, idle and media keys | hyprlock and hypridle, plus brightnessctl for supported backlights and playerctl for media controls |
 | Theme-aware applications | Fastfetch, cliamp, Chromium with its GTK appearance option, or Neovim with the included LazyVim starter. LazyVim downloads plugins on first use. The GTK integration selects a wallpaper-derived theme through GSettings when available. |
-| File manager and island | Cutefish, Thunar, Dolphin, Nautilus, PCManFM-Qt or Nemo. Tide Island starts when its launcher is on PATH. Optional source patches and boot-theme material are in [extras](extras/README.md). |
+| File manager and island | The full install opens Cutefish Files with Super + E and starts Tide Island. Waybar supplies the clock when Tide Island is unavailable. |
+
+In Cutefish Files, right-click empty space to create a folder or text file. Right-click selected items to create an archive. Right-click an archive to extract beside it or choose a destination. Delete moves the selection to Trash, where Restore returns it to its original location. Shift + Delete asks for confirmation before permanent removal. Ctrl + Shift + N creates a folder and Ctrl + F searches from the current folder.
+
+GTK menus, Cutefish menus and Qt applications using the installed Kvantum style use the wallpaper palette. Reopen an application to refresh cached menu colors.
 
 Screenshots go to **Pictures/Screenshots**. Recordings and replay clips go to **Videos/Recordings**. Both respect the configured XDG user directories when the corresponding lookup tool or config is available.
 

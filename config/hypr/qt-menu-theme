@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Tint Kvantum's rounded Mojave theme using the current GreakArch palette."""
+import os
+from pathlib import Path
+import re
+import tempfile
+
+config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+folders = (Path("/usr/share/Kvantum/KvMojave"), data / "grekarch/KvMojave")
+base = next((path for path in folders if (path / "KvMojave.svg").is_file()), None)
+if base is None:
+    raise SystemExit(0)
+
+palette = (config / "themes/current/waybar.css").read_text()
+colors = dict(re.findall(r"@define-color (\w+) (#[0-9a-fA-F]{6});", palette))
+
+
+def blend(a, b, amount):
+    channels = zip(bytes.fromhex(a[1:]), bytes.fromhex(b[1:]))
+    return "#" + "".join(f"{round(x + (y - x) * amount):02x}" for x, y in channels)
+
+
+for role, weight in (("surface", 0.08), ("edge", 0.25), ("muted", 0.63)):
+    colors.setdefault(role, blend(colors["background"], colors["foreground"], weight))
+
+roles = {
+    "background": ["#302f2e", "#2c2b2a", "#242424", "#262626", "#1f1f1f", "#171717"],
+    "surface": ["#313237", "#2d2d2d", "#282828", "#3e3e3e", "#383838"],
+    "edge": ["#464646", "#5a5a5a", "#555555", "#3c3c3c"],
+    "foreground": ["#fafafa", "#e1e1e1", "#f5f5f5", "#fdfdfd"],
+    "muted": ["#a0a0a0", "#969696"],
+    "accent": ["#c3c3c6", "#adadaf", "#9e9ea0", "#3273c3", "#295e9f", "#2eb8e6"],
+}
+replace = {value: colors[role] for role, values in roles.items() for value in values}
+folder = config / "Kvantum/GreakArch"
+folder.mkdir(parents=True, exist_ok=True)
+for suffix in ("svg", "kvconfig"):
+    source = (base / f"KvMojave.{suffix}").read_text()
+    contents = re.sub(r"#[0-9a-fA-F]{6}", lambda m: replace.get(m[0].lower(), m[0]), source)
+    if suffix == "kvconfig":
+        contents = contents.replace("highlight.text.color=black", "highlight.text.color=" + colors["background"])
+    path = folder / f"GreakArch.{suffix}"
+    if path.exists() and path.read_text() == contents:
+        continue
+    with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False) as temp:
+        temp.write(contents)
+    os.replace(temp.name, path)

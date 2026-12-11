@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -eu
+prefix=$(dirname -- "$(dirname -- "$(realpath -- "$0")")")
+export QML2_IMPORT_PATH="$prefix/lib/qt/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+exec "$prefix/bin/cutefish-files" "$@"

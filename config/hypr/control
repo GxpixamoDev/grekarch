@@ -43,7 +43,7 @@ case ${1:-} in
         if command -v gtk-launch >/dev/null && browser=$(xdg-settings get default-web-browser 2>/dev/null) && [[ -n $browser ]]; then
             exec gtk-launch "$browser"
         fi
-        for app in firefox chromium google-chrome brave-browser; do command -v "$app" >/dev/null && exec "$app"; done
+        for app in chromium firefox google-chrome brave-browser; do command -v "$app" >/dev/null && exec "$app"; done
         unavailable 'Install a web browser and select it as the default.' ;;
     wallpaper-picker)
         shift

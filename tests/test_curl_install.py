@@ -31,10 +31,14 @@ class CurlInstallation(unittest.TestCase):
             old_shortcuts = b"Previous release shortcuts\n"
             old_blob = hashlib.sha1(f"blob {len(old_shortcuts)}\0".encode() + old_shortcuts).hexdigest()
             (base / "tools").mkdir()
+            (base / "installer").mkdir()
+            full_desktop = base / "installer/desktop-install"
+            full_desktop.write_text("#!/bin/sh\nprintf 'Full desktop selected\\n'\n")
+            full_desktop.chmod(0o755)
             (base / "tools/update-history.json").write_text(json.dumps({"hypr/shortcuts.txt": ["100644:" + old_blob]}))
             subprocess.run(["tar", "-czf", archive, "--transform", "flags=r;s,^,grekarch/,",
                             "config", "tools/install.py", "tools/update_history.py", "install.sh",
-                            "-C", base, "tools/update-history.json"], cwd=ROOT, check=True)
+                            "-C", base, "tools/update-history.json", "installer/desktop-install"], cwd=ROOT, check=True)
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             cert, key = base / "cert.pem", base / "key.pem"
             subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
@@ -61,7 +65,10 @@ class CurlInstallation(unittest.TestCase):
                         return subprocess.run(["sh", "-s", "--", *options], env=env, input=script, capture_output=True)
                     self.assertEqual(launch("--dry-run").returncode, 0)
                     self.assertFalse((home / ".config").exists())
-                    result = launch()
+                    self.assertEqual(launch("--desktop").stdout.strip(), b"Full desktop selected")
+                    if Path("/etc/arch-release").exists() and os.uname().machine == "x86_64":
+                        self.assertEqual(launch().stdout.strip(), b"Full desktop selected")
+                    result = launch("--apply")
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertTrue((home / ".config/themes/current/wallpaper").is_file())
                     config = home / ".config"

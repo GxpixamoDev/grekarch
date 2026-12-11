@@ -1,5 +1,18 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8538766..bfcc52e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -91,7 +91,7 @@ target_link_libraries(cutefish-filemanager
+ )
+ 
+ file(GLOB TS_FILES translations/*.ts)
+-qt5_create_translation(QM_FILES ${TS_FILES})
++qt5_add_translation(QM_FILES ${TS_FILES})
+ add_custom_target(translations DEPENDS ${QM_FILES} SOURCES ${TS_FILES})
+ add_dependencies(cutefish-filemanager translations)
+ 
 diff --git a/application.cpp b/application.cpp
-index 9adb65b..c81d59c 100644
+index 9adb65b..ad09d4b 100644
 --- a/application.cpp
 +++ b/application.cpp
 @@ -27,6 +27,12 @@
@@ -15,7 +28,17 @@ index 9adb65b..c81d59c 100644
  
  #include <QDBusConnection>
  #include <QPixmapCache>
-@@ -71,6 +77,33 @@ Application::Application(int& argc, char** argv)
+@@ -61,7 +67,8 @@ Application::Application(int& argc, char** argv)
+ 
+         // Translations
+         QLocale locale;
+-        QString qmFilePath = QString("%1/%2.qm").arg("/usr/share/cutefish-filemanager/translations/").arg(locale.name());
++        QString qmFilePath = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
++            "cutefish-filemanager/translations/" + locale.name() + ".qm");
+         if (QFile::exists(qmFilePath)) {
+             QTranslator *translator = new QTranslator(this);
+             if (translator->load(qmFilePath)) {
+@@ -71,6 +78,43 @@ Application::Application(int& argc, char** argv)
              }
          }
  
@@ -33,6 +56,16 @@ index 9adb65b..c81d59c 100644
 +                return match.hasMatch() ? QColor(match.captured(1)) : fallback;
 +            };
 +            const auto background = readColor("background", QColor("#151a27"));
++            const auto foreground = readColor("foreground", QColor("#eaf1f9"));
++            const auto accent = readColor("accent", QColor("#8bdcf4"));
++            setStyleSheet(QStringLiteral(
++                "QMenu { background:%1; color:%2; border:1px solid %3; border-radius:10px; padding:5px; }"
++                "QMenu::item { padding:6px 28px 6px 13px; border-radius:6px; }"
++                "QMenu::item:selected { background:%4; color:%5; }"
++                "QMenu::item:disabled { color:%6; }"
++                "QMenu::separator { height:1px; background:%3; margin:4px 9px; }")
++                .arg(background.lighter(126).name(), foreground.name(), background.lighter(225).name(),
++                     accent.name(), background.name(), readColor("muted", QColor("#9babb8")).name()));
 +            m_wallpaperPalette->insert("background", background);
 +            m_wallpaperPalette->insert("surface", background.lighter(126));
 +            m_wallpaperPalette->insert("sidebar", background.lighter(151));
@@ -49,7 +82,7 @@ index 9adb65b..c81d59c 100644
          m_instance = true;
      }
  }
-@@ -116,6 +149,7 @@ void Application::openWindow(const QString &path)
+@@ -116,6 +160,7 @@ void Application::openWindow(const QString &path)
  {
      Window *w = new Window;
      w->rootContext()->setContextProperty("arg", path);
@@ -78,6 +111,340 @@ index b87df0f..51d684a 100644
  };
  
  #endif // APPLICATION_H
+diff --git a/helper/shortcut.cpp b/helper/shortcut.cpp
+index c5ed6bb..6078840 100644
+--- a/helper/shortcut.cpp
++++ b/helper/shortcut.cpp
+@@ -68,7 +68,14 @@ bool ShortCut::eventFilter(QObject *obj, QEvent *e)
+         } else if (keyEvent->key() == Qt::Key_Backspace) {
+             emit backspace();
+         } else if (keyEvent->key() == Qt::Key_Delete) {
+-            emit deleteFile();
++            if (keyEvent->modifiers() & Qt::ShiftModifier)
++                emit permanentDelete();
++            else
++                emit deleteFile();
++        } else if (keyEvent->key() == Qt::Key_N && keyEvent->modifiers() == (Qt::ControlModifier | Qt::ShiftModifier)) {
++            emit createFolder();
++        } else if (keyEvent->key() == Qt::Key_F && keyEvent->modifiers() == Qt::ControlModifier) {
++            emit findFiles();
+         } else if (keyEvent->key() == Qt::Key_F5) {
+             emit refresh();
+         } else if (keyEvent->key() == Qt::Key_H && keyEvent->modifiers() & Qt::ControlModifier) {
+diff --git a/helper/shortcut.h b/helper/shortcut.h
+index 9d9dfbf..2483d71 100644
+--- a/helper/shortcut.h
++++ b/helper/shortcut.h
+@@ -44,6 +44,9 @@ signals:
+     void selectAll();
+     void backspace();
+     void deleteFile();
++    void permanentDelete();
++    void createFolder();
++    void findFiles();
+     void showHidden();
+     void keyPressed(const QString &text);
+     void close();
+diff --git a/model/foldermodel.cpp b/model/foldermodel.cpp
+index fd060a3..a2b94bc 100644
+--- a/model/foldermodel.cpp
++++ b/model/foldermodel.cpp
+@@ -38,9 +38,11 @@
+ #include "../cio/cfilesizejob.h"
+ 
+ // Qt
++#include <algorithm>
+ #include <QSet>
+ #include <QDir>
+ #include <QMenu>
++#include <QMessageBox>
+ #include <QAction>
+ #include <QCollator>
+ #include <QDBusInterface>
+@@ -76,6 +78,7 @@
+ #include <KUrlMimeData>
+ #include <KFileItemListProperties>
+ #include <KDesktopFile>
++#include <KConfigGroup>
+ 
+ static bool isDropBetweenSharedViews(const QList<QUrl> &urls, const QUrl &folderUrl)
+ {
+@@ -893,7 +896,7 @@ void FolderModel::newFolder()
+     m_newDocumentUrl = QUrl(rootItem().url().toString() + "/" + newName);
+ 
+     auto job = KIO::mkdir(QUrl(rootItem().url().toString() + "/" + newName));
+-    job->start();
++    job->uiDelegate()->setAutoErrorHandlingEnabled(true);
+ }
+ 
+ void FolderModel::newTextFile()
+@@ -915,11 +918,13 @@ void FolderModel::newTextFile()
+     m_newDocumentUrl = QUrl(rootItem().url().toString() + "/" + newName);
+ 
+     QFile file(m_newDocumentUrl.toLocalFile());
+-    if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
++    if (file.open(QIODevice::WriteOnly | QIODevice::NewOnly | QIODevice::Text)) {
+         QTextStream stream(&file);
+         stream << "\n";
+-        ::chmod(m_newDocumentUrl.toLocalFile().toStdString().c_str(), 0700);
++
+         file.close();
++    } else {
++        QMessageBox::warning(nullptr, tr("New document"), file.errorString());
+     }
+ }
+ 
+@@ -952,7 +957,7 @@ void FolderModel::paste()
+ 
+     // Update paste action
+     if (QAction *paste = m_actionCollection.action(QStringLiteral("paste"))) {
+-        QList<QUrl> urls = KUrlMimeData::urlsFromMimeData(mimeData);
++        QList<QUrl> urls = mimeData ? KUrlMimeData::urlsFromMimeData(mimeData) : QList<QUrl>();
+         const QString &currentUrl = rootItem().url().toLocalFile();
+ 
+         if (!urls.isEmpty()) {
+@@ -980,7 +985,8 @@ void FolderModel::paste()
+ 
+         KIO::Job *job = KIO::paste(data, m_dirModel->dirLister()->url());
+         // connect(job, &KIO::Job::finished, this, &FolderModel::delayUpdateNeedSelectUrls);
+-        job->start();
++        job->uiDelegate()->setAutoErrorHandlingEnabled(true);
++        data->setParent(job);
+ 
+         // Clear system clipboard.
+         if (mimeData->hasFormat("application/x-cutefish-cutselection")) {
+@@ -1085,14 +1091,14 @@ void FolderModel::deleteSelected()
+         return;
+     }
+ 
+-    if (QAction *action = m_actionCollection.action(QStringLiteral("del"))) {
+-        if (!action->isEnabled()) {
+-            return;
+-        }
+-    }
++    const auto urls = selectedUrls();
++    if (QMessageBox::question(nullptr, tr("Delete permanently?"),
++            tr("Permanently delete %n selected item(s)?", nullptr, urls.size()),
++            QMessageBox::Cancel | QMessageBox::Yes, QMessageBox::Cancel) != QMessageBox::Yes)
++        return;
+ 
+-    KIO::DeleteJob *job = KIO::del(selectedUrls());
+-    job->start();
++    auto *job = KIO::del(urls);
++    job->uiDelegate()->setAutoErrorHandlingEnabled(true);
+ }
+ 
+ void FolderModel::moveSelectedToTrash()
+@@ -1101,12 +1107,6 @@ void FolderModel::moveSelectedToTrash()
+         return;
+     }
+ 
+-    if (QAction *action = m_actionCollection.action(QStringLiteral("trash"))) {
+-        if (!action->isEnabled()) {
+-            return;
+-        }
+-    }
+-
+     const QList<QUrl> urls = selectedUrls();
+     KIO::JobUiDelegate uiDelegate;
+ 
+@@ -1240,21 +1240,21 @@ void FolderModel::drop(QQuickItem *target, QObject *dropEvent, int row)
+     }
+ }
+ 
+-void FolderModel::setWallpaperSelected()
++void FolderModel::findFiles()
+ {
+-    if (!m_selectionModel)
+-        return;
+-
+-    QUrl url = selectedUrls().first();
++    const auto folder = resolvedUrl();
++    if (folder.isLocalFile() && !QProcess::startDetached("kfind", {folder.toLocalFile()}))
++        QMessageBox::warning(nullptr, tr("Find files"), tr("Could not start KFind."));
++}
+ 
+-    if (!url.isLocalFile())
++void FolderModel::setWallpaperSelected()
++{
++    const auto urls = selectedUrls();
++    if (urls.size() != 1 || !urls.first().isLocalFile())
+         return;
+-
+-    QDBusInterface iface("com.cutefish.Settings", "/Theme",
+-                         "com.cutefish.Theme",
+-                         QDBusConnection::sessionBus(), nullptr);
+-    if (iface.isValid())
+-        iface.call("setWallpaper", url.toLocalFile());
++    const auto tool = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/hypr/wallpaper";
++    if (!QProcess::startDetached(tool, {urls.first().toLocalFile()}))
++        QMessageBox::warning(nullptr, tr("Wallpaper"), tr("Could not start the wallpaper switcher."));
+ }
+ 
+ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifiers modifiers)
+@@ -1269,13 +1269,13 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
+ 
+     // Open folder menu.
+     if (indexes.isEmpty()) {
+-        QAction *selectAll = new QAction(tr("Select All"), this);
++        QAction *selectAll = new QAction(tr("Select All"), menu);
+         connect(selectAll, &QAction::triggered, this, &FolderModel::selectAll);
+ 
+         menu->addAction(m_actionCollection.action("newFolder"));
+ 
+         if (!isTrash) {
+-            QMenu *newMenu = new QMenu(tr("New Documents"));
++            QMenu *newMenu = new QMenu(tr("New Documents"), menu);
+             newMenu->addAction(m_actionCollection.action("newTextFile"));
+             menu->addMenu(newMenu);
+         }
+@@ -1283,6 +1283,8 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
+         menu->addSeparator();
+         menu->addAction(m_actionCollection.action("paste"));
+         menu->addAction(selectAll);
++        if (!isTrash && resolvedUrl().isLocalFile())
++            menu->addAction(tr("Find files…"), this, &FolderModel::findFiles);
+         if (m_actionCollection.action("terminal")->isVisible()) {
+             menu->addSeparator();
+             menu->addAction(m_actionCollection.action("terminal"));
+@@ -1301,6 +1303,15 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
+     } else {
+         // Open the items menu.
+ 
++        QStringList paths;
++        for (const QUrl &url : selectedUrls()) {
++            if (!url.isLocalFile()) {
++                paths.clear();
++                break;
++            }
++            paths.append(url.toLocalFile());
++        }
++
+         // Trash items
+         menu->addAction(m_actionCollection.action("restore"));
+ 
+@@ -1320,6 +1331,26 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
+             menu->addAction(m_actionCollection.action("terminal"));
+         }
+ 
++        if (!paths.isEmpty() && !isTrash) {
++            menu->addSeparator();
++            const auto archive = [paths](QStringList arguments) {
++                arguments << "--" << paths;
++                if (!QProcess::startDetached("ark", arguments))
++                    QMessageBox::warning(nullptr, tr("Archives"), tr("Could not start the Ark archive manager."));
++            };
++            menu->addAction(tr("Create archive…"), menu, [archive] { archive({"--add", "--changetofirstpath"}); });
++            if (paths.size() == 1 && QFileInfo(paths.first()).isFile()) {
++                const auto mime = QMimeDatabase().mimeTypeForFile(paths.first());
++                const auto arkEntry = QStandardPaths::locate(QStandardPaths::ApplicationsLocation, "org.kde.ark.desktop");
++                const auto supported = KDesktopFile(arkEntry).desktopGroup().readXdgListEntry("MimeType");
++                if (std::any_of(supported.cbegin(), supported.cend(),
++                                [&mime](const QString &type) { return mime.inherits(type); })) {
++                    menu->addAction(tr("Extract here"), menu, [archive] { archive({"--batch", "--autodestination", "--autosubfolder"}); });
++                    menu->addAction(tr("Extract to…"), menu, [archive] { archive({"--batch", "--dialog"}); });
++                }
++            }
++        }
++
+         menu->addAction(m_actionCollection.action("wallpaper"));
+         menu->addSeparator();
+         menu->addAction(m_actionCollection.action("properties"));
+@@ -1376,7 +1407,8 @@ void FolderModel::openInTerminal()
+         url = rootItem().url().toLocalFile();
+     }
+ 
+-    m_mimeAppManager->launchTerminal(url);
++    if (!QProcess::startDetached("kitty", {}, url))
++        m_mimeAppManager->launchTerminal(url);
+ }
+ 
+ void FolderModel::openChangeWallpaperDialog()
+@@ -1386,9 +1418,7 @@ void FolderModel::openChangeWallpaperDialog()
+ 
+ void FolderModel::openDeleteDialog()
+ {
+-    Window *w = new Window;
+-    w->load(QUrl("qrc:/qml/Dialogs/DeleteDialog.qml"));
+-    w->rootContext()->setContextProperty("model", this);
++    deleteSelected();
+ }
+ 
+ void FolderModel::openInNewWindow(const QString &url)
+@@ -1454,8 +1484,8 @@ void FolderModel::restoreFromTrash()
+             return;
+ 
+ 
+-    KIO::RestoreJob *job = KIO::restoreFromTrash(selectedUrls());
+-    job->start();
++    auto *job = KIO::restoreFromTrash(selectedUrls());
++    job->uiDelegate()->setAutoErrorHandlingEnabled(true);
+ }
+ 
+ void FolderModel::selectionChanged(const QItemSelection &selected, const QItemSelection &deselected)
+@@ -1790,7 +1820,7 @@ void FolderModel::createActions()
+     QAction *emptyTrash = new QAction(tr("Empty Trash"), this);
+     connect(emptyTrash, &QAction::triggered, this, &FolderModel::emptyTrash);
+ 
+-    QAction *del = new QAction(tr("Delete"), this);
++    QAction *del = new QAction(tr("Delete permanently…"), this);
+     connect(del, &QAction::triggered, this, &FolderModel::openDeleteDialog);
+ 
+     QAction *rename = new QAction(tr("Rename"), this);
+@@ -1912,7 +1942,7 @@ void FolderModel::updateActions()
+         bool enable = false;
+ 
+         const QMimeData *mimeData = QApplication::clipboard()->mimeData();
+-        QList<QUrl> urls = KUrlMimeData::urlsFromMimeData(mimeData);
++        QList<QUrl> urls = mimeData ? KUrlMimeData::urlsFromMimeData(mimeData) : QList<QUrl>();
+ 
+         if (!urls.isEmpty()) {
+             if (!rootItem().isNull()) {
+@@ -1926,7 +1956,7 @@ void FolderModel::updateActions()
+ 
+     if (QAction *rename = m_actionCollection.action(QStringLiteral("rename"))) {
+         rename->setEnabled(itemProperties.supportsMoving());
+-        rename->setVisible(!isTrash && !Fm::isFixedFolder(items.first().url()));
++        rename->setVisible(!items.isEmpty() && !isTrash && !Fm::isFixedFolder(items.first().url()));
+     }
+ 
+     if (QAction *trash = m_actionCollection.action("trash")) {
+@@ -1939,7 +1969,8 @@ void FolderModel::updateActions()
+     }
+ 
+     if (QAction *del = m_actionCollection.action(QStringLiteral("del"))) {
+-        del->setVisible(isTrash && itemProperties.supportsDeleting());
++        del->setVisible(!items.isEmpty());
++        del->setEnabled(isTrash || itemProperties.supportsDeleting());
+     }
+ 
+     if (QAction *terminal = m_actionCollection.action("terminal")) {
+diff --git a/model/foldermodel.h b/model/foldermodel.h
+index 351a827..5a5f99b 100644
+--- a/model/foldermodel.h
++++ b/model/foldermodel.h
+@@ -211,6 +211,7 @@ public:
+     Q_INVOKABLE void openContextMenu(QQuickItem *visualParent = nullptr, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+     Q_INVOKABLE void openPropertiesDialog();
+     Q_INVOKABLE void openInTerminal();
++    Q_INVOKABLE void findFiles();
+     Q_INVOKABLE void openChangeWallpaperDialog();
+     Q_INVOKABLE void openDeleteDialog();
+     Q_INVOKABLE void openInNewWindow(const QString &url = QString());
+diff --git a/qml/Desktop/Main.qml b/qml/Desktop/Main.qml
+index e722aad..c7f7fa9 100644
+--- a/qml/Desktop/Main.qml
++++ b/qml/Desktop/Main.qml
+@@ -136,6 +136,9 @@ Item {
+         onSelectAll: {
+             dirModel.selectAll()
+         }
++        onPermanentDelete: dirModel.deleteSelected()
++        onFindFiles: dirModel.findFiles()
++        onCreateFolder: dirModel.newFolder()
+         onDeleteFile: {
+             dirModel.keyDeletePress()
+         }
 diff --git a/qml/FolderGridItem.qml b/qml/FolderGridItem.qml
 index a31614d..be6cafa 100644
 --- a/qml/FolderGridItem.qml
@@ -231,7 +598,7 @@ index a6914fd..816bc4a 100644
              }
  
 diff --git a/qml/FolderPage.qml b/qml/FolderPage.qml
-index 82d4900..68b0bfa 100644
+index 82d4900..770788c 100644
 --- a/qml/FolderPage.qml
 +++ b/qml/FolderPage.qml
 @@ -34,7 +34,14 @@ Item {
@@ -395,6 +762,16 @@ index 82d4900..68b0bfa 100644
                  onClicked: dirModel.emptyTrash()
                  visible: dirModel.url === "trash:///"
                           && _viewLoader.item
+@@ -424,6 +458,9 @@ Item {
+         onBackspace: {
+             dirModel.up()
+         }
++        onPermanentDelete: dirModel.deleteSelected()
++        onFindFiles: dirModel.findFiles()
++        onCreateFolder: dirModel.newFolder()
+         onDeleteFile: {
+             dirModel.keyDeletePress()
+         }
 diff --git a/qml/PathBar.qml b/qml/PathBar.qml
 index 4ad68a2..4a17bc0 100644
 --- a/qml/PathBar.qml

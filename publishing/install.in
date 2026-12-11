@@ -4,10 +4,16 @@ set -eu
 
 install_grekarch() {
     if [ "$#" -eq 0 ]; then
-        if [ "$(id -u)" = 0 ] && [ -d /run/archiso ]; then set -- --arch; else set -- --apply; fi
+        if [ "$(id -u)" = 0 ] && [ -d /run/archiso ]; then
+            set -- --arch
+        elif [ -f /etc/arch-release ] && [ "$(uname -m)" = x86_64 ]; then
+            set -- --desktop
+        else
+            set -- --apply
+        fi
     fi
     if [ "$#" -ne 1 ]; then
-        printf '%s\n' 'Usage: sh install [--apply|--dry-run|--check|--restore|--update|--update-preview|--preview|--arch|--arch-dry-run]' >&2
+        printf '%s\n' 'Usage: sh install [--desktop|--apply|--dry-run|--check|--restore|--update|--update-preview|--preview|--arch|--arch-dry-run]' >&2
         return 2
     fi
     case "$1" in
@@ -17,7 +23,7 @@ install_grekarch() {
                 echo 'Boot the official Arch Linux x86_64 live ISO and run this as root.' >&2
                 return 1
             fi ;;
-        --apply|--dry-run|--check|--restore|--update|--update-preview)
+        --desktop|--apply|--dry-run|--check|--restore|--update|--update-preview)
             if [ "$(id -u)" = 0 ]; then echo 'Run the desktop installer as your desktop user.' >&2; return 1; fi ;;
         *) printf 'Unknown option: %s\n' "$1" >&2; return 2 ;;
     esac
@@ -41,6 +47,7 @@ install_grekarch() {
     tar -xzf "$work/dotfiles.tar.gz" -C "$work" --no-same-owner
     case "$1" in
         --arch|--arch-dry-run|--preview) "$work/grekarch/installer/live" "$1" </dev/tty ;;
+        --desktop) "$work/grekarch/installer/desktop-install" ;;
         *) "$work/grekarch/install.sh" "$1" ;;
     esac
 }

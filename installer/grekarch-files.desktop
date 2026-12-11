@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=GreakArch Files
+GenericName=File Manager
+Icon=system-file-manager
+Exec=sh -c "exec \\"\\$HOME/.local/bin/cutefish-filemanager\\" \\"\\$@\\"" grekarch-files %F
+MimeType=inode/directory;
+Categories=System;FileTools;FileManager;
+StartupNotify=true

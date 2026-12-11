@@ -39,10 +39,13 @@ case ${1:-} in
             start_once waybar "$config_home/waybar/launch"
         fi
         "$desktop_dir/wallpaper" --restore &
+        if have cutefish-filemanager && have python3; then
+            start_once cutefish-palette python3 "$source_dir/cutefish-theme.py"
+        fi
         tide_launcher=$(command -v tide-island || true)
         if [[ -n $tide_launcher ]]; then
             # Quickshell children should not inherit the launch lock.
-            flock --nonblock --close "${XDG_RUNTIME_DIR:?}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:?}/desktop-tide-launch.lock" "$tide_launcher" &
+            flock --nonblock --close "${XDG_RUNTIME_DIR:?}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:?}/desktop-tide-launch.lock" env TIDE_ISLAND_THEME_DIRECTORY="$config_home/themes" "$tide_launcher" &
         fi
 
         if have hypridle && have hyprlock; then

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $(id -u) != 0 && -f /etc/arch-release && $(uname -m) == x86_64 ]] || {
+    echo 'The full desktop requires x86_64 Arch. Use --apply for configuration only.' >&2
+    exit 1
+}
+root=$(dirname -- "$(dirname -- "$(realpath -- "$0")")")
+mapfile -t packages < <(sort -u "$root"/packages/{arch,desktop-arch}.txt)
+# pacman reads its confirmation and sudo reads a password from the terminal when piped from curl.
+sudo pacman -Syu --needed -- "${packages[@]}" </dev/tty
+sudo systemctl enable --now bluetooth.service
+"$root/install.sh" --apply
+exec "$root/installer/desktop-apps"
