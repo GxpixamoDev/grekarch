@@ -34,7 +34,12 @@ while choice=$(choose Go '󰀻  Apps' '󰓅  Optimize' '  Power' '󱓞  Trigg
         0) exec rofi -show drun -p 'Launch…' 9>&- ;;
         1) exec "$source_dir/optimize" 9>&- ;;
         9)
-            exec xdg-open https://docs.grekarch.playhelium.click/ 9>&- ;;
+            exec 9>&-
+            guide=https://docs.grekarch.playhelium.click/
+            if ! curl -qfsI --max-time 2 -o /dev/null "$guide"; then
+                guide=https://grekarch.playhelium.click/guide/
+            fi
+            exec xdg-open "$guide" ;;
         2) exec "$desktop" session 9>&- ;;
         3)
             item=$(choose Trigger '  Screenshot region' '  Screenshot all displays' '󰂛  Toggle Do Not Disturb' '  Screen recorder') || continue

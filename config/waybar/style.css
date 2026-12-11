@@ -23,12 +23,19 @@ window#waybar {
 
 #custom-apps {
   min-width: 30px;
+  min-height: 26px;
   padding: 0 2px;
   color: @accent;
-  background-image: -gtk-recolor(url("greakarch-symbolic.svg"), success @secondary, warning mix(@accent, @background, 0.25));
+  background-image:
+    -gtk-recolor(url("greakarch-symbolic.svg"), success @secondary, warning mix(@accent, @background, 0.25)),
+    radial-gradient(circle closest-side, alpha(currentColor, 0.09) 83%, alpha(currentColor, 0.85) 86%, alpha(currentColor, 0.85) 93%, transparent 98%);
   background-position: center;
   background-repeat: no-repeat;
-  background-size: 26px 26px;
+  background-size: 20px 20px, 26px 26px;
+}
+
+#custom-apps:hover {
+  color: mix(@accent, @foreground, 0.45);
 }
 
 #workspaces {
@@ -69,7 +76,6 @@ window#waybar {
   padding: 0 7px;
 }
 
-#custom-apps,
 #wireplumber,
 #network,
 #bluetooth,
@@ -79,7 +85,6 @@ window#waybar {
   border-radius: 10px;
 }
 
-#custom-apps:hover,
 #wireplumber:hover,
 #network:hover,
 #bluetooth:hover,

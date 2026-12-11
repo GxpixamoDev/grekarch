@@ -35,6 +35,28 @@ class Installation(unittest.TestCase):
     def install(self, action):
         return self.command(REPO / "install.sh", action)
 
+    def test_start_learn_prefers_the_docs_host_and_falls_back_to_the_guide(self):
+        self.install("--apply")
+        commands = self.runtime / "bin"
+        commands.mkdir()
+        primary = "https://docs.grekarch.playhelium.click/"
+        mirror = "https://grekarch.playhelium.click/guide/"
+        scripts = {
+            "rofi": "awk '/Learn$/ { print NR - 1 }'",
+            "curl": 'printf "%s\\n" "$@" > "$XDG_RUNTIME_DIR/probe"\nexit "$PROBE_STATUS"',
+            "xdg-open": 'printf "%s\\n" "$1"',
+        }
+        for name, body in scripts.items():
+            executable = commands / name
+            executable.write_text("#!/bin/sh\n" + body + "\n")
+            executable.chmod(0o755)
+        self.env["PATH"] = str(commands) + os.pathsep + self.env["PATH"]
+        for status, url in [("0", primary), ("60", mirror)]:
+            with self.subTest(status=status):
+                self.env["PROBE_STATUS"] = status
+                self.assertEqual(self.command(self.config / "hypr/desktop", "menu").strip(), url)
+                self.assertIn(primary, (self.runtime / "probe").read_text().splitlines())
+
     def test_start_logo_follows_waybar_when_the_wallpaper_changes(self):
         self.install("--apply")
         previous = None
