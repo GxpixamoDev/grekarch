@@ -100,8 +100,16 @@ cd grekarch
 <td>Open Start. Optimize is second and Power is third.</td>
 </tr>
 <tr>
-<td>Super + Return / Space / E</td>
-<td>Open Kitty, the app launcher, or the file manager</td>
+<td>Alt + Tab</td>
+<td>Find an open window by title or app, then press Enter to focus it.</td>
+</tr>
+<tr>
+<td>Super + Space</td>
+<td>Open Spotlight Search</td>
+</tr>
+<tr>
+<td>Super + Return / E</td>
+<td>Open Kitty or the file manager</td>
 </tr>
 <tr>
 <td>Super + Ctrl + W</td>
@@ -133,7 +141,10 @@ cd grekarch
 </tr>
 </tbody>
 </table>
+<p>Press <strong>Super + Space</strong> and type an app, open window, recent filename or desktop action. A full path opens a file or folder directly. Use the arrow keys to choose a result, Enter to activate it and Esc to dismiss. The search runs locally while the panel is open. The full panel uses GTK 4 and PyGObject. Minimal desktops with Rofi alone get app and window search.</p>
+<p>Type <code>(48 + 12) / 4</code> or <code>5 km to mi</code> to calculate, then press Enter to copy the result. Type <code>note Pick up the adapter</code> and press Enter to append a timestamped line to <strong>GreakArch Notes.md</strong> in your Documents folder. Search <strong>Open Notes</strong> to read it.</p>
 <p>Open <strong>Start → Optimize → Task Manager</strong> for live CPU and memory use. Press <strong>c</strong> or <strong>m</strong> to sort, <strong>/</strong> to find a process and <strong>e</strong> to request that one of your processes exit. Confirm with <strong>y</strong>. The task manager runs only while its window is open.</p>
+<p>The volume, microphone mute and display brightness keys show a brief meter in the wallpaper accent color. Laptop brightness works with brightnessctl or the active systemd-logind session. The wallpaper carousel keeps nearby cards ready while you browse, stays warm for 90 seconds after closing, then releases its WebKit processes. Thumbnail previews stay cached on disk for the next launch.</p>
 <p><strong>Ultimate Game Mode</strong> selects the system&#x27;s performance power profile where available and turns off Hyprland animations, blur and shadows. Turn it off from Optimize to restore your configured effects and previous power profile. You can also choose it under <strong>Settings → Power and session → Power profile</strong>. The ISO installs <code>power-profiles-daemon</code>. On hardware without a performance profile the menu reports that only the desktop settings were applied. Higher sustained power use can shorten battery life.</p>
 <p><strong>Reclaim cached memory</strong> asks the kernel to reclaim up to half of your user session&#x27;s inactive file cache, capped at 256 MiB per request. The menu shows the observed change. This is most useful under memory pressure because applications can otherwise reuse the cache. <strong>Trim SSD free space</strong> runs the system&#x27;s trim service on supported filesystems and may prompt for authentication.</p>
 <p>Open <strong>Start → Setup / Settings</strong>, or click the three dots in Waybar, for Settings. Use the arrow keys to browse categories, Tab to switch panes, or type to search every setting. Narrow terminals show one pane at a time. Every monitor starts with its preferred mode and automatic scaling. <strong>Display → Display scale</strong> lists the actual connectors and saves the chosen scale per display. Use <code>hypr/local.lua</code> in your config directory for keyboard layout, monitor positioning or other personal overrides. Hyprland loads it last.</p>
