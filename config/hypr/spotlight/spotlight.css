@@ -1,0 +1,25 @@
+window.spotlight { background: transparent; box-shadow: none; }
+.spotlight .panel {
+    background-color: alpha(@background, .94);
+    color: @foreground;
+    border: 1px solid alpha(@foreground, .27);
+    border-radius: 20px;
+}
+.spotlight .searchbar { padding: 14px 20px 12px; border-bottom: 1px solid alpha(@foreground, .13); }
+.spotlight .glass { color: @accent; }
+.spotlight entry {
+    padding: 0; min-height: 34px; border: none; outline: none;
+    background: transparent; box-shadow: none; color: @foreground;
+    font: 22px "Adwaita Sans", sans-serif;
+}
+.spotlight entry placeholder { color: alpha(@foreground, .65); }
+.spotlight list { padding: 6px; background: transparent; color: @foreground; }
+.spotlight row { padding: 6px 10px; min-height: 38px; border-radius: 9px; }
+.spotlight row:selected { background-color: alpha(@accent, .21); color: @foreground; }
+.spotlight .resulticon { color: @accent; }
+.spotlight .title { font-size: 14px; font-weight: 600; }
+.spotlight .detail { color: alpha(@foreground, .72); font-size: 12px; }
+.spotlight .footer {
+    padding: 8px 18px 10px; border-top: 1px solid alpha(@foreground, .11);
+    color: alpha(@foreground, .74); font-size: 11px;
+}

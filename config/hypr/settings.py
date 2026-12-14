@@ -14,6 +14,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import performance
+from media_controls import backlight_device, set_brightness
 from settings_view import SettingsView
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
@@ -216,14 +217,10 @@ class Settings(SettingsView):
         self.run("hyprctl", "reload")
 
     def brightness(self):
-        backlight = next(iter(sorted(Path("/sys/class/backlight").iterdir())), None)
-        if backlight is None:
-            raise ValueError("No adjustable backlight found")
+        backlight = backlight_device()
         maximum = int((backlight / "max_brightness").read_text())
         self.menu("Brightness", [
-            (f"{level}%", partial(self.run, "busctl", "--system", "call", "org.freedesktop.login1",
-                                  "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session",
-                                  "SetBrightness", "ssu", "backlight", backlight.name, str(max(1, round(maximum * level / 100)))))
+            (f"{level}%", partial(set_brightness, backlight, max(1, round(maximum * level / 100))))
             for level in (10, 20, 35, 50, 65, 80, 100)
         ])
 

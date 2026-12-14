@@ -97,7 +97,9 @@ Open **Start → Instagram**, select **Sign in** and enter your Instagram detail
 | Shortcut | Action |
 | --- | --- |
 | Super + Tab | Open Start. Optimize is second and Power is third. |
-| Super + Return / Space / E | Open Kitty, the app launcher, or the file manager |
+| Alt + Tab | Find an open window by title or app, then press Enter to focus it. |
+| Super + Space | Open Spotlight Search |
+| Super + Return / E | Open Kitty or the file manager |
 | Super + Ctrl + W | Choose or import a wallpaper |
 | Super + Left / Right | Switch workspaces |
 | Super + Ctrl + arrow or number | Move the current window and follow it. Add Shift to stay. |
@@ -106,7 +108,13 @@ Open **Start → Instagram**, select **Sign in** and enter your Instagram detail
 | Super + Alt + R | Save a clip while the replay buffer is running |
 | Super + L / Super + Slash | Lock the session or list all shortcuts |
 
+Press **Super + Space** and type an app, open window, recent filename or desktop action. A full path opens a file or folder directly. Use the arrow keys to choose a result, Enter to activate it and Esc to dismiss. The search runs locally while the panel is open. The full panel uses GTK 4 and PyGObject. Minimal desktops with Rofi alone get app and window search.
+
+Type `(48 + 12) / 4` or `5 km to mi` to calculate, then press Enter to copy the result. Type `note Pick up the adapter` and press Enter to append a timestamped line to **GreakArch Notes.md** in your Documents folder. Search **Open Notes** to read it.
+
 Open **Start → Optimize → Task Manager** for live CPU and memory use. Press **c** or **m** to sort, **/** to find a process and **e** to request that one of your processes exit. Confirm with **y**. The task manager runs only while its window is open.
+
+The volume, microphone mute and display brightness keys show a brief meter in the wallpaper accent color. Laptop brightness works with brightnessctl or the active systemd-logind session. The wallpaper carousel keeps nearby cards ready while you browse, stays warm for 90 seconds after closing, then releases its WebKit processes. Thumbnail previews stay cached on disk for the next launch.
 
 **Ultimate Game Mode** selects the system's performance power profile where available and turns off Hyprland animations, blur and shadows. Turn it off from Optimize to restore your configured effects and previous power profile. You can also choose it under **Settings → Power and session → Power profile**. The ISO installs `power-profiles-daemon`. On hardware without a performance profile the menu reports that only the desktop settings were applied. Higher sustained power use can shorten battery life.
 

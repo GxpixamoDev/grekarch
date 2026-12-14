@@ -55,6 +55,13 @@ case ${1:-} in
     menu|settings|wifi|bluetooth|sound|files|browser)
         exec "$desktop_dir/control" "$@"
         ;;
+    spotlight)
+        exec python3 "$source_dir/spotlight/spotlight.py"
+        ;;
+    media)
+        shift
+        exec flock --timeout 0.25 --close "${XDG_RUNTIME_DIR:?}/grekarch-media.lock" python3 "$source_dir/media_controls.py" "$@"
+        ;;
     wallpaper)
         shift
         exec "$desktop_dir/wallpaper" "$@"
@@ -139,7 +146,7 @@ case ${1:-} in
         esac
         ;;
     *)
-        printf 'Usage: %s {start|recorder|screenshot|lock|keys|session|menu|settings|wifi|bluetooth|sound|files|wallpaper}\n' "${0##*/}" >&2
+        printf 'Usage: %s {start|recorder|screenshot|lock|keys|session|menu|spotlight|settings|wifi|bluetooth|sound|media|files|browser|wallpaper}\n' "${0##*/}" >&2
         exit 2
         ;;
 esac

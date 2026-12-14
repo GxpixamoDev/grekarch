@@ -51,8 +51,9 @@ local function run(key, command)
 end
 
 run("Tab", desktop .. " menu")
+hl.bind("ALT + Tab", dsp.exec_cmd("rofi -show window"))
 run("Return", "kitty")
-run("Space", "rofi -show drun")
+run("Space", desktop .. " spotlight")
 run("E", desktop .. " files")
 run("CTRL + W", desktop .. " wallpaper")
 run("B", desktop .. " browser")
@@ -113,15 +114,12 @@ local function media(key, command, repeating)
     hl.bind(key, dsp.exec_cmd(command), { locked = true, repeating = repeating })
 end
 
-media("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", true)
-media("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", true)
-media("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", false)
-media("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", false)
-
-if os.execute("command -v brightnessctl >/dev/null 2>&1") then
-    media("XF86MonBrightnessUp", "brightnessctl -e4 -n2 set 5%+", true)
-    media("XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%-", true)
-end
+media("XF86AudioRaiseVolume", desktop .. " media volume up", true)
+media("XF86AudioLowerVolume", desktop .. " media volume down", true)
+media("XF86AudioMute", desktop .. " media volume mute", false)
+media("XF86AudioMicMute", desktop .. " media mic mute", false)
+media("XF86MonBrightnessUp", desktop .. " media brightness up", true)
+media("XF86MonBrightnessDown", desktop .. " media brightness down", true)
 
 if os.execute("command -v playerctl >/dev/null 2>&1") then
     media("XF86AudioPlay", "playerctl play-pause", false)
@@ -141,6 +139,15 @@ hl.layer_rule({
     match = { namespace = "waybar" },
     blur = true,
     ignore_alpha = 0.08,
+})
+
+hl.window_rule({
+    name = "spotlight",
+    match = { class = "^local[.]grekarch[.]Spotlight$" },
+    float = true,
+    center = true,
+    rounding = 20,
+    border_size = 0,
 })
 
 hl.window_rule({

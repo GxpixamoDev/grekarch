@@ -60,8 +60,12 @@ function render(selectedIndex) {
     button.dataset.slot = offset < -2 ? "before" : offset > 2 ? "after" : String(offset);
     button.setAttribute("aria-current", i === index ? "true" : "false");
     button.setAttribute("aria-hidden", Math.abs(offset) > 2 ? "true" : "false");
-    if (Math.abs(offset) <= 1 && !image.hasAttribute("src")) image.src = `thumb/${version}/${i}/sharp`;
-    if (Math.abs(offset) <= 2 && !soft.hasAttribute("src")) soft.src = `thumb/${version}/${i}/soft`;
+    const distance = Math.abs(offset);
+    if (distance <= 1 && !image.hasAttribute("src")) image.src = `thumb/${version}/${i}/sharp`;
+    if (distance <= 2 && !soft.hasAttribute("src")) soft.src = `thumb/${version}/${i}/soft`;
+    // Keep one card beyond each visible tier for the outgoing transition.
+    if (distance > 2 && image.hasAttribute("src")) image.removeAttribute("src");
+    if (distance > 3 && soft.hasAttribute("src")) soft.removeAttribute("src");
   });
 
   const item = items[index];

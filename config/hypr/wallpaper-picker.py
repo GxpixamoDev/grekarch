@@ -67,6 +67,7 @@ class WallpaperPicker(Gtk.Application):
         self.after_trash = None
         self.trash_pending = False
         self.show_pending = False
+        self.idle_timer = 0
         self.workers = ThreadPoolExecutor(max_workers=3)
 
     def do_command_line(self, command_line):
@@ -74,6 +75,7 @@ class WallpaperPicker(Gtk.Application):
             if self.window is None:
                 self.update_catalog()
                 self.initialize()
+                self.schedule_idle_exit()
         else:
             self.activate()
         return 0
@@ -89,6 +91,9 @@ class WallpaperPicker(Gtk.Application):
         return changed
 
     def do_activate(self):
+        if self.idle_timer:
+            GLib.source_remove(self.idle_timer)
+            self.idle_timer = 0
         if self.window and self.window.get_visible():
             self.window.present()
             return
@@ -155,6 +160,19 @@ class WallpaperPicker(Gtk.Application):
     def hide(self):
         self.show_pending = False
         self.window.set_visible(False)
+        self.schedule_idle_exit()
+
+    def schedule_idle_exit(self):
+        if not self.idle_timer:
+            self.idle_timer = GLib.timeout_add_seconds(90, self.exit_if_hidden)
+
+    def exit_if_hidden(self):
+        if self.trash_pending:
+            return GLib.SOURCE_CONTINUE
+        self.idle_timer = 0
+        if not self.show_pending and not self.window.get_visible():
+            self.quit()
+        return GLib.SOURCE_REMOVE
 
     def close_picker(self, _window):
         self.hide()

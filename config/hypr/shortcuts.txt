@@ -1,6 +1,7 @@
 Super + Tab                   Start menu
+Alt + Tab                     Find an open window
 Super + Return                Terminal
-Super + Space                 Launch apps
+Super + Space                 Spotlight search, calculator and quick notes
 Super + Q                     Close window
 Super + E                     Files
 Super + Ctrl + W              Open wallpaper carousel
