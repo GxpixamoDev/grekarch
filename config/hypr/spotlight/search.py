@@ -1,36 +1,14 @@
-"""Local search and capture for GreakArch Spotlight."""
+"""Web destinations, calculations and quick notes for Spotlight."""
 import ast
-from dataclasses import dataclass
 from datetime import datetime
 import fcntl
+import ipaddress
 import math
 import operator
 import os
-from pathlib import Path
 import re
-from urllib.parse import unquote, urlsplit
-import xml.etree.ElementTree as ET
+from urllib.parse import quote_plus, urlsplit
 
-
-@dataclass
-class Result:
-    title: str
-    detail: str
-    icon: object
-    kind: str
-    value: object
-    keywords: str = ""
-
-
-ACTIONS = [
-    Result("Settings", "Desktop settings", "preferences-system-symbolic", "desktop", "settings", "preferences sound display"),
-    Result("Wallpapers", "Choose a wallpaper and palette", "preferences-desktop-wallpaper-symbolic", "desktop", "wallpaper", "background theme colors"),
-    Result("Calculator", "Calculate or convert units", "accessories-calculator-symbolic", "fill", "= ", "math conversion"),
-    Result("Quick Note", "Save a line to Documents", "document-edit-symbolic", "fill", "note ", "write memo capture"),
-    Result("Open Notes", "Read your saved quick notes", "text-x-generic-symbolic", "notes", None),
-    Result("Screen Recorder", "Recording and replay controls", "camera-video-symbolic", "desktop", "recorder"),
-    Result("Take a Screenshot", "Select a screen region", "camera-photo-symbolic", "desktop", "screenshot"),
-]
 OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
              ast.Div: operator.truediv, ast.Mod: operator.mod, ast.Pow: math.pow}
 UNITS = {
@@ -78,56 +56,6 @@ def calculate(text):
         return None
 
 
-def recent_files(bookmarks):
-    try:
-        entries = ET.parse(bookmarks).getroot().findall("bookmark")
-    except (OSError, ET.ParseError):
-        return []
-    rows = []
-    for entry in sorted(entries, key=lambda e: e.get("modified", ""), reverse=True):
-        if entry.find(".//{http://www.freedesktop.org/standards/desktop-bookmarks}private") is not None:
-            continue
-        try:
-            uri = urlsplit(entry.get("href", ""))
-        except ValueError:
-            continue
-        if uri.scheme != "file" or uri.netloc not in ("", "localhost"):
-            continue
-        path = Path(unquote(uri.path))
-        if not path.is_absolute() or "\x00" in str(path) or any(s.startswith(".") for s in path.parts):
-            continue
-        rows.append(Result(path.name or "/", f"Recent file · {path.parent}", "document-open-recent-symbolic", "file", path))
-        if len(rows) == 50:
-            break
-    return rows
-
-
-def results(query, catalog):
-    text = query.strip()
-    if not text:
-        return ACTIONS[:4]
-    if query.lstrip().casefold().startswith("note "):
-        body = query.lstrip()[5:].strip()
-        return [Result(body, "Quick Note · Save to Documents", "document-edit-symbolic", "note", body)] if body else []
-    answer = calculate(text)
-    if answer is not None:
-        return [Result(answer, "Calculator · Copy result", "accessories-calculator-symbolic", "copy", answer)]
-    if text.startswith("="):
-        return []
-    if text.startswith(("/", "~/")):
-        path = Path(text).expanduser()
-        return [Result(path.name or "/", str(path), "document-open-symbolic", "file", path)] if path.exists() else []
-    words = text.casefold().split()
-    ranked = []
-    for row in catalog:
-        title = row.title.casefold()
-        fields = " ".join((title, row.detail.casefold(), row.keywords.casefold()))
-        if all(word in fields for word in words):
-            rank = (title != text.casefold(), not title.startswith(text.casefold()), not all(w in title for w in words))
-            ranked.append((rank, row))
-    return [row for _, row in sorted(ranked, key=lambda pair: pair[0])[:30]]
-
-
 def save_note(path, body):
     path.parent.mkdir(parents=True, exist_ok=True)
     with os.fdopen(os.open(path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600), "a", encoding="utf-8") as stream:
@@ -136,3 +64,33 @@ def save_note(path, body):
             stream.write("# Quick Notes\n\n")
         stream.write(f"- {datetime.now():%Y-%m-%d %H:%M} · {body}\n")
         stream.flush()
+
+
+def web_url(query):
+    """Open HTTP(S) addresses directly. Treat everything else as search text."""
+    query = query.strip()
+    if not query:
+        return None
+    search = "https://www.google.com/search?q=" + quote_plus(query)
+    if any(char.isspace() for char in query) or "\\" in query:
+        return search
+    explicit = query.lower().startswith(("https://", "http://"))
+    url = query if explicit else "https://" + query
+    try:
+        parsed = urlsplit(url)
+        if not parsed.hostname or parsed.username is not None or parsed.port == 0:
+            return search
+        host = parsed.hostname.rstrip(".").encode("idna").decode("ascii")
+    except ValueError:
+        return search
+    try:
+        ipaddress.ip_address(host)
+        return url
+    except ValueError:
+        pass
+    labels = host.split(".")
+    if not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label, re.I) for label in labels):
+        return search
+    if explicit or host == "localhost" or (len(labels) > 1 and not labels[-1].isdigit()):
+        return url
+    return search

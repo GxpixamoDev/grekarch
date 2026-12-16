@@ -108,9 +108,11 @@ Open **Start → Instagram**, select **Sign in** and enter your Instagram detail
 | Super + Alt + R | Save a clip while the replay buffer is running |
 | Super + L / Super + Slash | Lock the session or list all shortcuts |
 
-Press **Super + Space** and type an app, open window, recent filename or desktop action. A full path opens a file or folder directly. Use the arrow keys to choose a result, Enter to activate it and Esc to dismiss. The search runs locally while the panel is open. The full panel uses GTK 4 and PyGObject. Minimal desktops with Rofi alone get app and window search.
+Press **Super + Space** to open Spotlight in Rofi. Type an app name, use the arrow keys to select it and press Enter to launch it. Esc closes the menu. Spotlight lists installed apps only and leaves your files out of search.
 
-Type `(48 + 12) / 4` or `5 km to mi` to calculate, then press Enter to copy the result. Type `note Pick up the adapter` and press Enter to append a timestamped line to **GreakArch Notes.md** in your Documents folder. Search **Open Notes** to read it.
+Type `search: arch linux` to search Google or `search: github.com` to open a website directly. Spotlight sends the query to your default browser when you press Enter.
+
+Type `(48 + 12) / 4` or `5 km to mi` to calculate, then press Enter to copy the result. Type `note Pick up the adapter` and press Enter to append a timestamped line to **GreakArch Notes.md** in your Documents folder.
 
 Open **Start → Optimize → Task Manager** for live CPU and memory use. Press **c** or **m** to sort, **/** to find a process and **e** to request that one of your processes exit. Confirm with **y**. The task manager runs only while its window is open.
 
@@ -137,7 +139,9 @@ Waybar detects system batteries and follows the active network interface. A Blue
 | Theme-aware applications | Fastfetch, cliamp, Chromium with its GTK appearance option, or Neovim with the included LazyVim starter. LazyVim downloads plugins on first use. The GTK integration selects a wallpaper-derived theme through GSettings when available. |
 | File manager and island | The full install opens Cutefish Files with Super + E and starts Tide Island. Waybar supplies the clock when Tide Island is unavailable. |
 
-In Cutefish Files, right-click empty space to create a folder or text file. Right-click selected items to create an archive. Right-click an archive to extract beside it or choose a destination. Delete moves the selection to Trash, where Restore returns it to its original location. Shift + Delete asks for confirmation before permanent removal. Ctrl + Shift + N creates a folder and Ctrl + F searches from the current folder.
+In Cutefish Files, right-click empty space to create a folder or text file. Delete moves the selection to Trash, where Restore returns it to its original location. Shift + Delete asks for confirmation before permanent removal. Ctrl + Shift + N creates a folder and Ctrl + F searches from the current folder.
+
+Right-click selected files or folders and choose **Create archive…**. Pick a format in Rofi, then accept or edit the suggested name. Press Enter twice to use the default ZIP and name. The archive appears beside the selected items with the extension added automatically. Choose **More options in Ark…** for advanced settings. Right-click an archive to extract it here or choose a destination.
 
 GTK menus, Cutefish menus and Qt applications using the installed Kvantum style use the wallpaper palette. Reopen an application to refresh cached menu colors.
 

@@ -1,0 +1,52 @@
+@import "omarchy.rasi"
+
+window {
+    width: 460px;
+    border-radius: 21px;
+    padding: 8px;
+}
+
+mainbox {
+    children: [inputbar, listview, textbox-hint];
+    spacing: 6px;
+}
+
+inputbar {
+    children: [textbox-search, entry];
+    background-color: transparent;
+    spacing: 4px;
+    padding: 10px 14px 14px;
+    border: 0 0 1px;
+    border-color: @edge;
+    border-radius: 0;
+}
+
+textbox-search {
+    content: " ";
+    font: "JetBrainsMono Nerd Font 18";
+    text-color: @accent;
+    expand: false;
+    vertical-align: 0.5;
+}
+
+entry {
+    font: "Adwaita Sans 17";
+    vertical-align: 0.5;
+    placeholder: "Search apps";
+}
+
+listview { lines: 6; spacing: 2px; dynamic: true; }
+element { padding: 8px 13px; border-radius: 10px; spacing: 13px; }
+element-icon { size: 26px; }
+element-text { font: "Adwaita Sans 12"; highlight: bold; }
+element selected { background-color: @surface; text-color: @accent; }
+textbox-hint {
+    expand: false;
+    content: "Type search: followed by a query or URL";
+    font: "Adwaita Sans 10";
+    text-color: @muted;
+    padding: 5px 14px 7px;
+}
+
+@media (max-width: 500px) { window { width: 92%; } }
+@media (max-height: 470px) { listview { lines: 3; } }

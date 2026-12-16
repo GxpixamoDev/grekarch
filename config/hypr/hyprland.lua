@@ -142,15 +142,6 @@ hl.layer_rule({
 })
 
 hl.window_rule({
-    name = "spotlight",
-    match = { class = "^local[.]grekarch[.]Spotlight$" },
-    float = true,
-    center = true,
-    rounding = 20,
-    border_size = 0,
-})
-
-hl.window_rule({
     name = "wallpaper-carousel-fullscreen",
     match = { class = "^local\\.dotfiles\\.WallpaperPicker$" },
     fullscreen = true,

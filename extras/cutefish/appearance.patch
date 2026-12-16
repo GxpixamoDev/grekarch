@@ -146,7 +146,7 @@ index 9d9dfbf..2483d71 100644
      void keyPressed(const QString &text);
      void close();
 diff --git a/model/foldermodel.cpp b/model/foldermodel.cpp
-index fd060a3..a2b94bc 100644
+index fd060a3..8041d9f 100644
 --- a/model/foldermodel.cpp
 +++ b/model/foldermodel.cpp
 @@ -38,9 +38,11 @@
@@ -323,7 +323,7 @@ index fd060a3..a2b94bc 100644
          // Trash items
          menu->addAction(m_actionCollection.action("restore"));
  
-@@ -1320,6 +1331,26 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
+@@ -1320,6 +1331,30 @@ void FolderModel::openContextMenu(QQuickItem *visualParent, Qt::KeyboardModifier
              menu->addAction(m_actionCollection.action("terminal"));
          }
  
@@ -334,7 +334,11 @@ index fd060a3..a2b94bc 100644
 +                if (!QProcess::startDetached("ark", arguments))
 +                    QMessageBox::warning(nullptr, tr("Archives"), tr("Could not start the Ark archive manager."));
 +            };
-+            menu->addAction(tr("Create archive…"), menu, [archive] { archive({"--add", "--changetofirstpath"}); });
++            menu->addAction(tr("Create archive…"), menu, [paths, archive] {
++                const auto tool = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/hypr/create-archive";
++                if (!QProcess::startDetached(tool, paths))
++                    archive({"--add", "--dialog", "--changetofirstpath"});
++            });
 +            if (paths.size() == 1 && QFileInfo(paths.first()).isFile()) {
 +                const auto mime = QMimeDatabase().mimeTypeForFile(paths.first());
 +                const auto arkEntry = QStandardPaths::locate(QStandardPaths::ApplicationsLocation, "org.kde.ark.desktop");
@@ -350,7 +354,7 @@ index fd060a3..a2b94bc 100644
          menu->addAction(m_actionCollection.action("wallpaper"));
          menu->addSeparator();
          menu->addAction(m_actionCollection.action("properties"));
-@@ -1376,7 +1407,8 @@ void FolderModel::openInTerminal()
+@@ -1376,7 +1411,8 @@ void FolderModel::openInTerminal()
          url = rootItem().url().toLocalFile();
      }
  
@@ -360,7 +364,7 @@ index fd060a3..a2b94bc 100644
  }
  
  void FolderModel::openChangeWallpaperDialog()
-@@ -1386,9 +1418,7 @@ void FolderModel::openChangeWallpaperDialog()
+@@ -1386,9 +1422,7 @@ void FolderModel::openChangeWallpaperDialog()
  
  void FolderModel::openDeleteDialog()
  {
@@ -371,7 +375,7 @@ index fd060a3..a2b94bc 100644
  }
  
  void FolderModel::openInNewWindow(const QString &url)
-@@ -1454,8 +1484,8 @@ void FolderModel::restoreFromTrash()
+@@ -1454,8 +1488,8 @@ void FolderModel::restoreFromTrash()
              return;
  
  
@@ -382,7 +386,7 @@ index fd060a3..a2b94bc 100644
  }
  
  void FolderModel::selectionChanged(const QItemSelection &selected, const QItemSelection &deselected)
-@@ -1790,7 +1820,7 @@ void FolderModel::createActions()
+@@ -1790,7 +1824,7 @@ void FolderModel::createActions()
      QAction *emptyTrash = new QAction(tr("Empty Trash"), this);
      connect(emptyTrash, &QAction::triggered, this, &FolderModel::emptyTrash);
  
@@ -391,7 +395,7 @@ index fd060a3..a2b94bc 100644
      connect(del, &QAction::triggered, this, &FolderModel::openDeleteDialog);
  
      QAction *rename = new QAction(tr("Rename"), this);
-@@ -1912,7 +1942,7 @@ void FolderModel::updateActions()
+@@ -1912,7 +1946,7 @@ void FolderModel::updateActions()
          bool enable = false;
  
          const QMimeData *mimeData = QApplication::clipboard()->mimeData();
@@ -400,7 +404,7 @@ index fd060a3..a2b94bc 100644
  
          if (!urls.isEmpty()) {
              if (!rootItem().isNull()) {
-@@ -1926,7 +1956,7 @@ void FolderModel::updateActions()
+@@ -1926,7 +1960,7 @@ void FolderModel::updateActions()
  
      if (QAction *rename = m_actionCollection.action(QStringLiteral("rename"))) {
          rename->setEnabled(itemProperties.supportsMoving());
@@ -409,7 +413,7 @@ index fd060a3..a2b94bc 100644
      }
  
      if (QAction *trash = m_actionCollection.action("trash")) {
-@@ -1939,7 +1969,8 @@ void FolderModel::updateActions()
+@@ -1939,7 +1973,8 @@ void FolderModel::updateActions()
      }
  
      if (QAction *del = m_actionCollection.action(QStringLiteral("del"))) {

@@ -1,0 +1,13 @@
+@import "omarchy.rasi"
+
+window { width: 416px; padding: 12px; }
+mainbox { children: [inputbar, message, listview]; spacing: 7px; }
+inputbar { background-color: transparent; border: 1px; border-color: @edge; }
+prompt { font: "Adwaita Sans Bold 12"; }
+entry { placeholder: ""; }
+textbox { font: "Adwaita Sans 10"; }
+listview { lines: 8; fixed-height: false; spacing: 2px; }
+element { children: [element-text]; padding: 8px 12px; }
+element selected { text-color: @accent; }
+@media (max-width: 460px) { window { width: 92%; } }
+@media (max-height: 480px) { listview { lines: 4; } }

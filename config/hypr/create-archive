@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Create an archive beside the selected Cutefish items using Rofi."""
+from html import escape
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+THEME = Path(__file__).resolve().parents[1] / "rofi/archive.rasi"
+FORMATS = (".zip", ".tar.gz", ".7z", ".tar.xz", ".tar.zst", ".tar.bz2", ".tar")
+
+
+def prompt(title, message, options=(), initial=""):
+    args = ["rofi", "-dmenu", "-i", "-theme", str(THEME), "-p", title, "-mesg", escape(message)]
+    if options:
+        args += ["-no-custom", "-format", "i", "-no-sort"]
+    else:
+        args += ["-filter", initial, "-format", "f", "-theme-str", "mainbox { children: [inputbar, message]; }"]
+    result = subprocess.run(args, input="\n".join(options), text=True, stdout=subprocess.PIPE)
+    if result.returncode == 1:
+        return None
+    result.check_returncode()
+    return result.stdout.removesuffix("\n")
+
+
+def suggested_name(paths):
+    if len(paths) != 1:
+        return "Archive"
+    path = paths[0]
+    name = path.name if path.is_dir() else path.stem
+    return name if name.isprintable() else "Archive"
+
+
+def available_name(folder, name, extension):
+    candidate = name
+    number = 2
+    while os.path.lexists(folder / (candidate + extension)):
+        candidate = f"{name} ({number})"
+        number += 1
+    return candidate
+
+
+def create(paths, destination, extension):
+    # Stage beside the final file. Publish only a complete archive, without replacing a racing save.
+    with tempfile.TemporaryDirectory(prefix=".grekarch-archive-", dir=destination.parent) as tmp:
+        staged = Path(tmp) / ("archive" + extension)
+        # Prefix each relative path so even @names and -names are ordinary input files to bsdtar.
+        subprocess.run(["bsdtar", "-caf", staged, "--", *("./" + item.name for item in paths)],
+                       cwd=destination.parent, check=True, stderr=subprocess.PIPE)
+        subprocess.run(["mv", "-nT", "--", staged, destination], check=True, stderr=subprocess.PIPE)
+        if staged.exists():
+            raise FileExistsError("The name was taken while compressing. Choose a new name.")
+
+
+def main(paths):
+    if not paths:
+        return
+    folder = paths[0].parent
+    if any(item.parent != folder or not item.name for item in paths):
+        raise ValueError("Select files or folders in one directory.")
+    choices = [ext[1:].upper() for ext in FORMATS] + ["More options in Ark…"]
+    selection = prompt("Create archive", "Choose a format", choices)
+    if selection is None:
+        return
+    if int(selection) == len(FORMATS):
+        os.execlp("ark", "ark", "--add", "--dialog", "--changetofirstpath", "--", *map(str, paths))
+    extension = FORMATS[int(selection)]
+    initial = available_name(folder, suggested_name(paths), extension)
+    message = f"The {extension} file will appear beside the selected items."
+    while True:
+        answer = prompt("Name", message, initial=initial)
+        if answer is None:
+            return
+        name = answer.strip()
+        if name.lower().endswith(extension):
+            name = name[:-len(extension)].rstrip()
+        if not name or name in (".", "..") or "/" in name or not name.isprintable():
+            message = "Enter a filename without a folder path."
+            continue
+        destination = folder / (name + extension)
+        if os.path.lexists(destination):
+            initial = available_name(folder, name, extension)
+            message = "That name is already taken. Choose a new one."
+            continue
+        create(paths, destination, extension)
+        if shutil.which("notify-send"):
+            subprocess.run(["notify-send", "-a", "Files", "--", "Archive created", escape(destination.name)])
+        return
+
+
+if __name__ == "__main__":
+    try:
+        main([Path(arg).absolute() for arg in sys.argv[1:]])
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        detail = getattr(error, "stderr", None)
+        reason = detail.decode(errors="replace").strip() if detail else str(error)
+        subprocess.run(["rofi", "-theme", str(THEME), "-e", escape("Could not create archive\n" + reason[:400])])
+        sys.exit(1)
